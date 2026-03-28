@@ -62,7 +62,8 @@ export default async function handleComponentInteraction(
 
     if (
       interaction.customId.startsWith("fight:") ||
-      interaction.customId.startsWith("run:")
+      interaction.customId.startsWith("run:") ||
+      interaction.customId.startsWith("battle_report:")
     ) {
       if (interaction.isButton()) {
         // Type guard for buttons

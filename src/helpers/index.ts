@@ -16,3 +16,5 @@ export function buildBar(
 
   return filledEmoji.repeat(filled) + emptyEmoji.repeat(empty);
 }
+
+export { getItemById } from "./items.js";

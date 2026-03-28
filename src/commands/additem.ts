@@ -18,7 +18,7 @@ export default {
     );
 
     const results = filteredChoices.slice(0, 25).map((choice) => ({
-      name: `${choice.emoji} ${choice.name}`,
+      name: choice.name,
       value: choice.id,
     }));
 

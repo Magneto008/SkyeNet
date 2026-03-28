@@ -2,14 +2,13 @@ import {
   ButtonInteraction,
   EmbedBuilder,
   ActionRowBuilder,
-  StringSelectMenuBuilder,
   ButtonBuilder,
   ButtonStyle,
   MessageFlags,
 } from "discord.js";
 import User from "../models/user.js";
-import { itemsData } from "../data/items.js";
 import { creaturesData } from "../data/creatures.js";
+import { getItemById } from "../helpers/items.js";
 
 export async function handlePrepareBattle(interaction: ButtonInteraction) {
   try {
@@ -19,7 +18,7 @@ export async function handlePrepareBattle(interaction: ButtonInteraction) {
 
     if (interaction.user.id !== userId) {
       await interaction.reply({
-        content: "❌ This button isn't for you!",
+        content: "Nice try. These battle controls answer to someone else.",
         flags: MessageFlags.Ephemeral,
       });
       return;
@@ -29,85 +28,41 @@ export async function handlePrepareBattle(interaction: ButtonInteraction) {
     const creature = creaturesData.find((c) => c.id === creatureId);
     if (!user || !creature) {
       await interaction.reply({
-        content: "❌ Could not find creature or user data.",
+        content: "I cannot find your profile or that creature. Impressive.",
         flags: MessageFlags.Ephemeral,
       });
       return;
     }
 
-    // --- Build Dropdowns ---
-    const weaponOptions = [
-      {
-        label: "None",
-        value: "none",
-        emoji: "❌",
-        default: true,
-      },
-      ...itemsData
-        .filter((i) => i.type === "weapon")
-        .map((i) => ({
-          label: `${i.name} (+${i.stats.damage} DMG)`,
-          value: i.id,
-          emoji: i.emoji ?? "",
-        })),
-    ];
+    const equippedWeapon = user.equipment?.weapon
+      ? getItemById(user.equipment.weapon)
+      : undefined;
+    const equippedShield = user.equipment?.shield
+      ? getItemById(user.equipment.shield)
+      : undefined;
 
-    const shieldOptions = [
-      {
-        label: "None",
-        value: "none",
-        emoji: "❌",
-        default: true,
-      },
-      ...itemsData
-        .filter((i) => i.type === "shield")
-        .map((i) => ({
-          label: `${i.name} (+${i.stats.defense} DEF)`,
-          value: i.id,
-          emoji: i.emoji ?? "",
-        })),
-    ];
-
-    const weaponSelect = new StringSelectMenuBuilder()
-      .setCustomId(`select_weapon:${creatureId}:${userId}`)
-      .setPlaceholder("⚔️ Select a weapon")
-      .addOptions(weaponOptions);
-
-    const shieldSelect = new StringSelectMenuBuilder()
-      .setCustomId(`select_shield:${creatureId}:${userId}`)
-      .setPlaceholder("🛡️ Select a shield")
-      .addOptions(shieldOptions);
-
-    // --- Build Buttons ---
     const fightButton = new ButtonBuilder()
-      .setCustomId(`fight:${creature.id}:${userId}:none:none`)
-      .setLabel("⚔️ Fight")
+      .setCustomId(`fight:${creature.id}:${userId}`)
+      .setLabel("Fight")
       .setStyle(ButtonStyle.Danger);
 
     const runButton = new ButtonBuilder()
       .setCustomId(`run:${creature.id}:${userId}`)
-      .setLabel("🏃 Run")
+      .setLabel("Run")
       .setStyle(ButtonStyle.Secondary);
 
-    // --- Embed ---
     const embed = new EmbedBuilder()
-      .setTitle(`Prepare for Battle!`)
+      .setTitle("Battle Briefing")
       .setDescription(
-        `${creature.emoji} **${creature.name}** awaits your challenge!\n\n` +
+        `${creature.emoji} **${creature.name}** is waiting. Probably impatiently.\n\n` +
           `**HP:** ${creature.maxHealth}\n**Attack:** ${creature.attack}\n\n` +
-          `**Your HP:** ${user.health}/${user.maxHealth}\n\n` +
-          `*Choose your gear carefully. Items are consumed after the fight!*`
+          `**Your HP:** ${user.health}/${user.maxHealth}\n` +
+          `**Equipped Weapon:** ${equippedWeapon?.name ?? "None"}\n` +
+          `**Equipped Shield:** ${equippedShield?.name ?? "None"}\n\n` +
+          `Want a different loadout? Use \`/equip\` first, then pretend this was the plan.`
       )
       .setColor("DarkRed");
 
-    const weaponRow =
-      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-        weaponSelect
-      );
-    const shieldRow =
-      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-        shieldSelect
-      );
     const buttonRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
       fightButton,
       runButton
@@ -115,12 +70,12 @@ export async function handlePrepareBattle(interaction: ButtonInteraction) {
 
     await interaction.update({
       embeds: [embed],
-      components: [weaponRow, shieldRow, buttonRow],
+      components: [buttonRow],
     });
   } catch (error) {
     console.error("Error in handlePrepareBattle:", error);
     await interaction.reply({
-      content: "❌ Something went wrong while preparing for battle.",
+      content: "The battle briefing broke. Give me a second and try again.",
       flags: MessageFlags.Ephemeral,
     });
   }

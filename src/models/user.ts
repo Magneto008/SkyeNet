@@ -12,6 +12,11 @@ interface Creature {
   quantity: number;
 }
 
+interface EquipmentSlots {
+  weapon: string | null;
+  shield: string | null;
+}
+
 export type Buff = "life_shield" | "double_xp" | "luck";
 
 /* ---------- Base User Shape (NO mongoose methods here) ---------- */
@@ -23,6 +28,7 @@ export interface IUser {
 
   items: InventoryItem[];
   creatures: Creature[];
+  equipment: EquipmentSlots;
 
   level: number;
   experience: number;
@@ -65,6 +71,14 @@ const creatureSchema = new Schema<Creature>(
   { _id: false }
 );
 
+const equipmentSchema = new Schema<EquipmentSlots>(
+  {
+    weapon: { type: String, default: null },
+    shield: { type: String, default: null },
+  },
+  { _id: false }
+);
+
 /* ---------- User Schema ---------- */
 
 const userSchema = new Schema<UserDocument>({
@@ -75,6 +89,10 @@ const userSchema = new Schema<UserDocument>({
 
   items: { type: [inventoryItemSchema], default: [] },
   creatures: { type: [creatureSchema], default: [] },
+  equipment: {
+    type: equipmentSchema,
+    default: () => ({ weapon: null, shield: null }),
+  },
 
   level: { type: Number, default: 1 },
   experience: { type: Number, default: 0 },
