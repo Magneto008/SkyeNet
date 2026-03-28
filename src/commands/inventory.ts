@@ -5,75 +5,58 @@ import {
   AttachmentBuilder,
   MessageFlags,
 } from "discord.js";
-import User from "../models/user.js";
+import User, { UserDocument } from "../models/user.js";
 import { itemsData } from "../data/items.js";
-
-// --- Types ---
-interface IInventoryItem {
-  itemId: string;
-  quantity: number;
-}
-
-interface IUser {
-  userId: string;
-  wallet: number;
-  lastDaily: Date | null;
-  items: IInventoryItem[];
-}
 
 export default {
   data: new SlashCommandBuilder()
     .setName("inventory")
-    .setDescription("Check your Item Chest inventory!"),
+    .setDescription("Peek inside your Item Chest 🧰"),
 
   async execute(interaction: ChatInputCommandInteraction) {
     if (!interaction.inGuild()) {
-      await interaction.reply({
-        content: "⚠️ This command can only be used in a server.",
+      return interaction.reply({
+        content: "⚠️ This command can only be used inside a server.",
         flags: MessageFlags.Ephemeral,
       });
-      return;
     }
 
     const userId = interaction.user.id;
-    let user = await User.findOne<IUser>({ userId });
 
-    if (!user) {
-      user = await User.create({ userId, wallet: 0, items: [] });
-    }
+    const user =
+      (await User.findOne<UserDocument>({ userId })) ??
+      (await User.create({ userId, wallet: 0, items: [] }));
 
-    const attachment = new AttachmentBuilder("./src/images/ItemsChest.png");
+    const chestImage = new AttachmentBuilder("./src/images/ItemsChest.png", {
+      name: "ItemsChest.png",
+    });
 
-    const inventoryLines = user.items
-      .map((inventoryItem) => {
-        const fullItem = itemsData.find(
-          (item) => item.id === inventoryItem.itemId
-        );
+    const inventoryLines = user.items.flatMap((invItem) => {
+      const item = itemsData.find((i) => i.id === invItem.itemId);
+      if (!item || invItem.quantity <= 0) return [];
 
-        if (fullItem) {
-          return `${fullItem.emoji} **${fullItem.name}** x${inventoryItem.quantity}`;
-        }
+      return `• ${item.emoji} **${item.name}** × **${invItem.quantity}**`;
+    });
 
-        return null;
-      })
-      .filter((line) => line !== null);
-
-    const inventoryDescription =
+    const description =
       inventoryLines.length > 0
         ? inventoryLines.join("\n")
-        : "Your inventory is empty!";
+        : "_The chest creaks open…\nNothing but dust and regret._";
 
     const embed = new EmbedBuilder()
       .setColor(0x00ffff)
-      .setTitle(`${interaction.user.displayName}'s Inventory`)
-      .setDescription(inventoryDescription)
+      .setTitle(`${interaction.user.displayName}'s Item Chest`)
+      .setDescription(description)
       .setThumbnail("attachment://ItemsChest.png")
       .setFooter({
-        text: `Requested by ${interaction.user.username}`,
+        text: "Pixel Grove • Guarded by Skye",
         iconURL: interaction.user.displayAvatarURL(),
       })
       .setTimestamp();
 
-    await interaction.reply({ embeds: [embed], files: [attachment] });
+    await interaction.reply({
+      embeds: [embed],
+      files: [chestImage],
+    });
   },
 };

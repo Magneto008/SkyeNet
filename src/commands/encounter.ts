@@ -7,7 +7,7 @@ import {
   ButtonStyle,
 } from "discord.js";
 import { creaturesData as creatures } from "../data/creatures.js";
-import User, { IUser } from "../models/user.js";
+import User, { UserDocument } from "../models/user.js";
 
 // Utility function to get the URL of an emoji by its Discord ID
 function getEmojiUrl(emoji: string): string | null {
@@ -25,7 +25,7 @@ export default {
       await interaction.deferReply();
 
       const userId = interaction.user.id;
-      const user: IUser | null = await User.findOne({ userId });
+      const user: UserDocument | null = await User.findOne({ userId });
 
       if (!user) {
         await interaction.editReply(

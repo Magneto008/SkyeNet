@@ -1,10 +1,10 @@
-import { IUser } from "../models/user.js";
+import { UserDocument } from "../models/user.js";
 import { CraftingRecipe } from "../data/craftingRecepies.js";
 import { itemsData } from "../data/items.js";
 import { EmbedBuilder } from "discord.js";
 
 export async function craftItem(
-  user: IUser,
+  user: UserDocument,
   recipe: CraftingRecipe
 ): Promise<EmbedBuilder> {
   const canCraft = recipe.ingredients.every(({ itemId, quantity }) => {

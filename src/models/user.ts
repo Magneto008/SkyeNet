@@ -1,6 +1,7 @@
-import mongoose, { Document, Model } from "mongoose";
+import mongoose, { Model, Schema } from "mongoose";
 
-// Inventory Item and Creature interfaces
+/* ---------- Types ---------- */
+
 interface InventoryItem {
   itemId: string;
   quantity: number;
@@ -11,40 +12,44 @@ interface Creature {
   quantity: number;
 }
 
-// Buff names (you can define custom buffs based on your system)
-type Buff = "life_shield" | "double_xp" | "luck";
+export type Buff = "life_shield" | "double_xp" | "luck";
 
-// Extend Document with our instance fields (no methods now)
-export interface IUser extends Document {
+/* ---------- Base User Shape (NO mongoose methods here) ---------- */
+
+export interface IUser {
   userId: string;
   wallet: number;
   lastDaily: Date | null;
+
   items: InventoryItem[];
   creatures: Creature[];
+
   level: number;
   experience: number;
   health: number;
   maxHealth: number;
 
-  // Buff expirations (used for calculations during the interaction)
   lifeShieldExpires: number;
   doubleXpExpires: number;
   luckExpires: number;
 
-  // Base Stats (you can calculate the total dynamically when needed)
   baseAttack: number;
   baseDefense: number;
   baseLuck: number;
+}
 
-  // Methods to check if buffs are active
+/* ---------- Document Type (THIS has .save()) ---------- */
+
+export interface UserDocument extends IUser, mongoose.Document {
   isLifeShieldActive(): boolean;
   isDoubleXpActive(): boolean;
   isLuckActive(): boolean;
   applyBuff(buff: Buff, durationMs: number): void;
 }
 
-// Schema for Inventory Item
-const inventoryItemSchema = new mongoose.Schema<InventoryItem>(
+/* ---------- Sub Schemas ---------- */
+
+const inventoryItemSchema = new Schema<InventoryItem>(
   {
     itemId: { type: String, required: true },
     quantity: { type: Number, required: true },
@@ -52,8 +57,7 @@ const inventoryItemSchema = new mongoose.Schema<InventoryItem>(
   { _id: false }
 );
 
-// Schema for Creature
-const creatureSchema = new mongoose.Schema<Creature>(
+const creatureSchema = new Schema<Creature>(
   {
     creatureId: { type: String, required: true },
     quantity: { type: Number, default: 1 },
@@ -61,30 +65,34 @@ const creatureSchema = new mongoose.Schema<Creature>(
   { _id: false }
 );
 
-// Main User Schema
-const userSchema = new mongoose.Schema<IUser>({
+/* ---------- User Schema ---------- */
+
+const userSchema = new Schema<UserDocument>({
   userId: { type: String, required: true, unique: true },
+
   wallet: { type: Number, default: 0 },
   lastDaily: { type: Date, default: null },
-  items: [inventoryItemSchema],
-  creatures: [creatureSchema],
+
+  items: { type: [inventoryItemSchema], default: [] },
+  creatures: { type: [creatureSchema], default: [] },
+
   level: { type: Number, default: 1 },
   experience: { type: Number, default: 0 },
+
   health: { type: Number, default: 100 },
   maxHealth: { type: Number, default: 100 },
 
-  // Buff expirations (used for dynamic calculations during interactions)
   lifeShieldExpires: { type: Number, default: 0 },
   doubleXpExpires: { type: Number, default: 0 },
   luckExpires: { type: Number, default: 0 },
 
-  // Base stats (used for dynamic calculation during interactions like fights)
   baseAttack: { type: Number, default: 10 },
   baseDefense: { type: Number, default: 10 },
   baseLuck: { type: Number, default: 10 },
 });
 
-// --- Buff Active Methods ---
+/* ---------- Methods ---------- */
+
 userSchema.methods.isLifeShieldActive = function () {
   return this.lifeShieldExpires > Date.now();
 };
@@ -97,28 +105,33 @@ userSchema.methods.isLuckActive = function () {
   return this.luckExpires > Date.now();
 };
 
-// --- Apply Buff Method ---
 userSchema.methods.applyBuff = function (buff: Buff, durationMs: number) {
   const now = Date.now();
-  switch (buff) {
-    case "life_shield":
-      this.lifeShieldExpires = this.isLifeShieldActive()
-        ? this.lifeShieldExpires + durationMs
-        : now + durationMs;
-      break;
-    case "double_xp":
-      this.doubleXpExpires = this.isDoubleXpActive()
-        ? this.doubleXpExpires + durationMs
-        : now + durationMs;
-      break;
-    case "luck":
-      this.luckExpires = this.isLuckActive()
-        ? this.luckExpires + durationMs
-        : now + durationMs;
-      break;
+
+  if (buff === "life_shield") {
+    this.lifeShieldExpires = this.isLifeShieldActive()
+      ? this.lifeShieldExpires + durationMs
+      : now + durationMs;
+  }
+
+  if (buff === "double_xp") {
+    this.doubleXpExpires = this.isDoubleXpActive()
+      ? this.doubleXpExpires + durationMs
+      : now + durationMs;
+  }
+
+  if (buff === "luck") {
+    this.luckExpires = this.isLuckActive()
+      ? this.luckExpires + durationMs
+      : now + durationMs;
   }
 };
 
-// Export the User model
-const User: Model<IUser> = mongoose.model<IUser>("User", userSchema);
+/* ---------- Model ---------- */
+
+const User: Model<UserDocument> = mongoose.model<UserDocument>(
+  "User",
+  userSchema
+);
+
 export default User;

@@ -7,20 +7,42 @@ import {
 export default {
   data: new SlashCommandBuilder()
     .setName("help")
-    .setDescription("Shows the introduction and help message."),
+    .setDescription("Skye explains how this realm works (begrudgingly)."),
 
   async execute(interaction: ChatInputCommandInteraction) {
     const embed = new EmbedBuilder()
-      .setTitle("🌟 Welcome to Pixel Grove!")
+      .setColor(0x7fdbff)
+      .setTitle("🧙‍♀️ Skye, Guardian of Pixel Grove")
       .setDescription(
-        "I am Skye, the Grove Guardian!\n\nTo start your adventure, run the **/explore** command and discover Mora, items, and exciting adventures!"
+        [
+          "Ah. Another wanderer.",
+          "",
+          "This is **Pixel Grove** — a realm of risk, reward, and poor life choices.",
+          "I am **Skye**. I keep the balance. I also keep score.",
+        ].join("\n")
       )
-      .setColor(0x00ffff)
       .setThumbnail(interaction.client.user.displayAvatarURL())
-      .setFooter({ text: "Use /explore to begin your journey!" });
+      .addFields(
+        {
+          name: "🌲 Begin Your Journey",
+          value:
+            "Use **/explore** to venture into the Grove.\nFind **mora**, rare **items**, and things that *may* try to kill you.",
+        },
+        {
+          name: "🎒 Your Progress",
+          value:
+            "Use **/user** to view your stats, inventory, creatures, and active buffs.\nIf something looks wrong — it’s probably your fault.",
+        },
+        {
+          name: "⚠️ A Friendly Warning",
+          value: "Death is real here.\nLuck is temporary.\nSkye is eternal.",
+        }
+      )
+      .setFooter({
+        text: "Type /explore when you’re ready. Or don’t. I’ll wait.",
+      })
+      .setTimestamp();
 
-    await interaction.reply({
-      embeds: [embed],
-    });
+    await interaction.reply({ embeds: [embed] });
   },
 };

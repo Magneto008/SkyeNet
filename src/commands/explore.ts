@@ -11,28 +11,48 @@ import { mapsData } from "../data/maps.js";
 export default {
   data: new SlashCommandBuilder()
     .setName("explore")
-    .setDescription("Explore different regions to find Mora and rare items!"),
+    .setDescription("Venture into the unknown… if you dare."),
 
   async execute(interaction: ChatInputCommandInteraction) {
     const embed = new EmbedBuilder()
-      .setTitle("🌍 Choose a place to explore")
+      .setColor(0x00ffff)
+      .setTitle("🌲 The Grove Awaits")
       .setDescription(
-        "Each map gives different rewards and risks. Choose wisely!"
+        [
+          "I am **Skye**, guardian of these lands.",
+          "",
+          "Each path offers **reward**, **risk**, and a chance to make poor life choices.",
+          "Choose carefully — I do *not* intervene.",
+        ].join("\n")
       )
-      .setColor(0x00ffff);
+      .setFooter({
+        text: "Some explorers return wealthy. Others return as legends. Brief legends.",
+      });
 
-    const buttons = mapsData.map((map) =>
-      new ButtonBuilder()
-        .setCustomId(`${map.id}:${interaction.user.id}`) // mapID:userID
-        .setLabel(map.name)
-        .setStyle(ButtonStyle.Primary)
-    );
+    const rows: ActionRowBuilder<ButtonBuilder>[] = [];
+    let currentRow = new ActionRowBuilder<ButtonBuilder>();
 
-    const row = new ActionRowBuilder<ButtonBuilder>().addComponents(buttons);
+    mapsData.forEach((map, index) => {
+      if (currentRow.components.length === 5) {
+        rows.push(currentRow);
+        currentRow = new ActionRowBuilder<ButtonBuilder>();
+      }
+
+      currentRow.addComponents(
+        new ButtonBuilder()
+          .setCustomId(`${map.id}:${interaction.user.id}`)
+          .setLabel(map.name)
+          .setStyle(ButtonStyle.Primary)
+      );
+
+      if (index === mapsData.length - 1) {
+        rows.push(currentRow);
+      }
+    });
 
     await interaction.reply({
       embeds: [embed],
-      components: [row],
+      components: rows,
     });
   },
 };
