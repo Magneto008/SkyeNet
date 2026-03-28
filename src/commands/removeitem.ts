@@ -71,8 +71,12 @@ export default {
     const updateResult = await User.updateOne(
       {
         userId: targetUser.id,
-        "items.itemId": foundItem.id,
-        "items.quantity": { $gte: quantity },
+        items: {
+          $elemMatch: {
+            itemId: foundItem.id,
+            quantity: { $gte: quantity },
+          },
+        },
       },
       { $inc: { "items.$.quantity": -quantity } }
     );

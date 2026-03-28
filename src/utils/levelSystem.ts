@@ -1,11 +1,11 @@
-import User from "../models/user.js";
+import { UserDocument } from "../models/user.js";
 
 /**
  * Adds experience to a user and handles level-ups.
  * XP requirement scales by level, and health increases on level-up.
  */
 export async function addExperience(
-  userId: string,
+  user: UserDocument,
   amount: number
 ): Promise<{
   leveledUp: boolean;
@@ -13,21 +13,6 @@ export async function addExperience(
   expToNext: number;
   currentXP: number;
 }> {
-  // Fetch or create user
-  let user = await User.findOne({ userId });
-  if (!user) {
-    user = await User.create({
-      userId,
-      wallet: 0,
-      items: [],
-      creatures: [],
-      level: 1,
-      experience: 0,
-      health: 100,
-      maxHealth: 100,
-    });
-  }
-
   // Add XP
   user.experience += amount;
 

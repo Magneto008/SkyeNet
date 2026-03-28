@@ -44,9 +44,9 @@ export async function handleBefriendButton(interaction: ButtonInteraction) {
       const itemDef = itemsData.find((i) => i.id === invItem.itemId);
       if (!itemDef) continue;
 
-      // Give a flat +10% per charm-type item
+      // Give a flat +10% per charm-type item owned
       if (charmItems.includes(itemDef.id)) {
-        itemBonus += 0.001 * invItem.quantity;
+        itemBonus += 0.1 * invItem.quantity;
       }
     }
 

@@ -177,9 +177,7 @@ export default async function handleButton(interaction: ButtonInteraction) {
   let xpGained = Math.floor(Math.random() * 10) + 20;
   if (user.doubleXpExpires > now) xpGained *= 2;
 
-  const { leveledUp, newLevel } = await addExperience(userId, xpGained);
-
-  await user.save();
+  const { leveledUp, newLevel } = await addExperience(user, xpGained);
 
   // ─────────────────────────────────────────────────────────────
   // Result embed

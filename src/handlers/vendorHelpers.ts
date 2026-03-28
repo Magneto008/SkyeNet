@@ -210,6 +210,26 @@ export async function handleVendorCancel(interaction: ButtonInteraction) {
   });
 }
 
+// ---------------- Handle close ----------------
+export async function handleVendorClose(interaction: ButtonInteraction) {
+  const [, userId] = interaction.customId.split(":");
+  if (interaction.user.id !== userId) {
+    await interaction.reply({
+      content: "❌ This action isn't for you!",
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
+
+  userVendorSelections.delete(userId);
+
+  await interaction.update({
+    content: "Vendor closed.",
+    embeds: [],
+    components: [],
+  });
+}
+
 // ---------------- Handle refresh ----------------
 export async function handleVendorRefresh(interaction: ButtonInteraction) {
   const [, userId] = interaction.customId.split(":");

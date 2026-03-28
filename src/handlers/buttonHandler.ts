@@ -9,6 +9,7 @@ import { handleCraftConfirmation } from "./handleCraftConfirmation.js";
 import {
   handleVendorBuy,
   handleVendorCancel,
+  handleVendorClose,
   handleVendorRefresh,
   handleVendorSelect,
 } from "./vendorHelpers.js";
@@ -88,6 +89,12 @@ export default async function handleComponentInteraction(
       interaction.isButton()
     )
       return handleVendorCancel(interaction);
+
+    if (
+      interaction.customId.startsWith("vendor_close:") &&
+      interaction.isButton()
+    )
+      return handleVendorClose(interaction);
 
     if (
       interaction.customId.startsWith("vendor_refresh:") &&
