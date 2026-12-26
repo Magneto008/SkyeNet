@@ -1,12 +1,12 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
-  AutocompleteInteraction,
+  type AutocompleteInteraction,
+  type ChatInputCommandInteraction,
   EmbedBuilder,
   MessageFlags,
+  SlashCommandBuilder,
 } from "discord.js";
+import { type ConsumableItem, itemsData } from "../data/items.js";
 import User from "../models/user.js";
-import { itemsData, ConsumableItem } from "../data/items.js";
 
 export const data = new SlashCommandBuilder()
   .setName("use")
@@ -16,7 +16,7 @@ export const data = new SlashCommandBuilder()
       .setName("item")
       .setDescription("Select an item to use")
       .setRequired(true)
-      .setAutocomplete(true)
+      .setAutocomplete(true),
   );
 
 export async function autocomplete(interaction: AutocompleteInteraction) {
@@ -55,7 +55,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
   const inventoryItem = user.items.find(
     (i) =>
       itemsData.find((it) => it.id === i.itemId)?.name.toLowerCase() ===
-      itemName.toLowerCase()
+      itemName.toLowerCase(),
   );
 
   if (!inventoryItem) {
@@ -83,7 +83,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     const prevHealth = user.health;
     user.health = Math.min(
       user.health + consumable.effect.amount,
-      user.maxHealth
+      user.maxHealth,
     );
     const healed = user.health - prevHealth;
     message =
@@ -98,7 +98,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     const duration = 10 * 60 * 1000; // 10 minutes
     user.applyBuff(
       consumable.effect.stat as "life_shield" | "double_xp" | "luck",
-      duration
+      duration,
     );
     message = `✨ You used **${item.name}**! The effect will last for 10 minutes.`;
   }

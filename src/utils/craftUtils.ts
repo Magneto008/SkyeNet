@@ -1,11 +1,11 @@
-import { UserDocument } from "../models/user.js";
-import { CraftingRecipe } from "../data/craftingRecepies.js";
-import { itemsData } from "../data/items.js";
 import { EmbedBuilder } from "discord.js";
+import type { CraftingRecipe } from "../data/craftingRecepies.js";
+import { itemsData } from "../data/items.js";
+import type { UserDocument } from "../models/user.js";
 
 export async function craftItem(
   user: UserDocument,
-  recipe: CraftingRecipe
+  recipe: CraftingRecipe,
 ): Promise<EmbedBuilder> {
   const canCraft = recipe.ingredients.every(({ itemId, quantity }) => {
     const userItem = user.items.find((i) => i.itemId === itemId);
@@ -16,7 +16,7 @@ export async function craftItem(
     return new EmbedBuilder()
       .setTitle("❌ Crafting Failed")
       .setDescription(
-        "You don't have the necessary ingredients to craft this item."
+        "You don't have the necessary ingredients to craft this item.",
       )
       .setColor(0xe74c3c);
   }
@@ -48,7 +48,7 @@ export async function craftItem(
   const embed = new EmbedBuilder()
     .setTitle("✨ Item Crafted!")
     .setDescription(
-      `You successfully crafted ${craftedEmoji} **${craftedName}**!`
+      `You successfully crafted ${craftedEmoji} **${craftedName}**!`,
     )
     .addFields(
       recipe.ingredients.map(({ itemId, quantity }) => {
@@ -58,7 +58,7 @@ export async function craftItem(
           value: `-${quantity}`,
           inline: true,
         };
-      })
+      }),
     )
     .setColor(0x9b59b6);
 

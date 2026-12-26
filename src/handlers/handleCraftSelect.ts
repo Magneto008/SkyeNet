@@ -1,16 +1,16 @@
 import {
-  StringSelectMenuInteraction,
-  EmbedBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  EmbedBuilder,
+  type StringSelectMenuInteraction,
 } from "discord.js";
 import { craftingRecipes } from "../data/craftingRecepies.js";
 import { itemsData } from "../data/items.js";
 import User from "../models/user.js"; // Import your User model to fetch user inventory
 
 export async function handleSelectCraft(
-  interaction: StringSelectMenuInteraction
+  interaction: StringSelectMenuInteraction,
 ) {
   if (interaction.customId !== "select_craft_recipe") return;
 
@@ -62,7 +62,7 @@ export async function handleSelectCraft(
         value: `${statusEmoji} Need: **${quantity}** | You have: **${owned}**`,
         inline: true,
       };
-    })
+    }),
   );
 
   const buttons = new ActionRowBuilder<ButtonBuilder>().addComponents(
@@ -73,7 +73,7 @@ export async function handleSelectCraft(
     new ButtonBuilder()
       .setCustomId("cancel_craft")
       .setLabel("❌ Cancel")
-      .setStyle(ButtonStyle.Danger)
+      .setStyle(ButtonStyle.Danger),
   );
 
   await interaction.update({

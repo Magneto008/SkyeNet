@@ -1,9 +1,9 @@
 import {
-  SlashCommandBuilder,
-  CommandInteraction,
-  EmbedBuilder,
   AttachmentBuilder,
+  type CommandInteraction,
+  EmbedBuilder,
   MessageFlags,
+  SlashCommandBuilder,
 } from "discord.js";
 import User from "../models/user.js"; // points to src/models/user.js
 
@@ -32,7 +32,7 @@ export default {
     if (user.lastDaily && now.getTime() - user.lastDaily.getTime() < cooldown) {
       const nextClaim = new Date(user.lastDaily.getTime() + cooldown);
       const remaining = Math.floor(
-        (nextClaim.getTime() - now.getTime()) / 1000
+        (nextClaim.getTime() - now.getTime()) / 1000,
       );
       const hours = Math.floor(remaining / 3600);
       const minutes = Math.floor((remaining % 3600) / 60);
@@ -56,7 +56,7 @@ export default {
       .setColor(0xffd700)
       .setTitle("Daily Mora Claimed!")
       .setDescription(
-        `You received **◇${dailyAmount.toLocaleString()} Mora** today!`
+        `You received **◇${dailyAmount.toLocaleString()} Mora** today!`,
       )
       .setThumbnail("attachment://morachest.png")
       .setFooter({

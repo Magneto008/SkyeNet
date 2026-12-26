@@ -1,14 +1,14 @@
 import {
-  ButtonInteraction,
-  EmbedBuilder,
   ActionRowBuilder,
   ButtonBuilder,
+  type ButtonInteraction,
   ButtonStyle,
+  EmbedBuilder,
   MessageFlags,
 } from "discord.js";
-import User from "../models/user.js";
 import { creaturesData } from "../data/creatures.js";
 import { getItemById } from "../helpers/items.js";
+import User from "../models/user.js";
 
 export async function handlePrepareBattle(interaction: ButtonInteraction) {
   try {
@@ -59,13 +59,13 @@ export async function handlePrepareBattle(interaction: ButtonInteraction) {
           `**Your HP:** ${user.health}/${user.maxHealth}\n` +
           `**Equipped Weapon:** ${equippedWeapon?.name ?? "None"}\n` +
           `**Equipped Shield:** ${equippedShield?.name ?? "None"}\n\n` +
-          `Want a different loadout? Use \`/equip\` first, then pretend this was the plan.`
+          `Want a different loadout? Use \`/equip\` first, then pretend this was the plan.`,
       )
       .setColor("DarkRed");
 
     const buttonRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
       fightButton,
-      runButton
+      runButton,
     );
 
     await interaction.update({

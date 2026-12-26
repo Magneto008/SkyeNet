@@ -1,15 +1,15 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
-  AutocompleteInteraction,
+  type AutocompleteInteraction,
+  type ChatInputCommandInteraction,
   EmbedBuilder,
   MessageFlags,
+  SlashCommandBuilder,
 } from "discord.js";
 import {
+  type ConsumableItem,
+  type GameItem,
+  type WeaponItem,
   itemsData,
-  GameItem,
-  ConsumableItem,
-  WeaponItem,
 } from "../data/items.js";
 
 // Map rarity to embed color
@@ -37,7 +37,7 @@ export default {
         .setName("name")
         .setDescription("The name or ID of the item")
         .setRequired(true)
-        .setAutocomplete(true)
+        .setAutocomplete(true),
     ),
 
   async autocomplete(interaction: AutocompleteInteraction) {
@@ -46,7 +46,7 @@ export default {
       .filter(
         (item: GameItem) =>
           item.name.toLowerCase().includes(focusedValue) ||
-          item.id.toLowerCase().includes(focusedValue)
+          item.id.toLowerCase().includes(focusedValue),
       )
       .slice(0, 25)
       .map((item: GameItem) => ({ name: item.name, value: item.name }));
@@ -59,7 +59,7 @@ export default {
 
     const item = itemsData.find(
       (i: GameItem) =>
-        i.name.toLowerCase() === itemName || i.id.toLowerCase() === itemName
+        i.name.toLowerCase() === itemName || i.id.toLowerCase() === itemName,
     );
 
     if (!item) {
@@ -88,7 +88,7 @@ export default {
     embed.addFields(
       { name: "Type", value: item.type, inline: true },
       { name: "Rarity", value: item.rarity, inline: true },
-      { name: "Value", value: item.value.toString(), inline: true }
+      { name: "Value", value: item.value.toString(), inline: true },
     );
 
     // Add weapon stats

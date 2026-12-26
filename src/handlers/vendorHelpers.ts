@@ -1,17 +1,17 @@
 import {
-  StringSelectMenuInteraction,
-  ButtonInteraction,
-  EmbedBuilder,
   ActionRowBuilder,
-  StringSelectMenuBuilder,
   ButtonBuilder,
+  type ButtonInteraction,
   ButtonStyle,
+  EmbedBuilder,
   MessageFlags,
+  StringSelectMenuBuilder,
+  type StringSelectMenuInteraction,
   StringSelectMenuOptionBuilder,
 } from "discord.js";
-import User from "../models/user.js";
-import { vendor, rotateVendorStock } from "../data/vendor.js";
 import { itemsData } from "../data/items.js";
+import { rotateVendorStock, vendor } from "../data/vendor.js";
+import User from "../models/user.js";
 
 export const userVendorSelections = new Map<string, string>(); // userId -> selected itemId
 export const VENDOR_EMOJI = "<:Vendor:1427650395504771102>"; // replace with your actual emoji
@@ -26,7 +26,7 @@ export function renderVendorView(userId: string) {
         .setLabel(item.name)
         .setValue(stockItem.itemId)
         .setDescription(
-          `Price: ${stockItem.price} Mora | Stock: ${stockItem.stock}`
+          `Price: ${stockItem.price} Mora | Stock: ${stockItem.stock}`,
         )
         .setEmoji(item.emoji ?? "🛒")
         .setDefault(userVendorSelections.get(userId) === stockItem.itemId);
@@ -53,7 +53,7 @@ export function renderVendorView(userId: string) {
 
   const buttonRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
     refreshButton,
-    closeButton
+    closeButton,
   );
 
   let description = "";
@@ -68,7 +68,7 @@ export function renderVendorView(userId: string) {
   const embed = new EmbedBuilder()
     .setTitle(`${VENDOR_EMOJI} The Magical Vendor`)
     .setDescription(
-      `Welcome, traveler!\nBrowse the current stock below or refresh for new deals.\n\n${description}`
+      `Welcome, traveler!\nBrowse the current stock below or refresh for new deals.\n\n${description}`,
     )
     .setColor(0x00ffff)
     .setTimestamp();
@@ -78,7 +78,7 @@ export function renderVendorView(userId: string) {
 
 // ---------------- Handle select menu ----------------
 export async function handleVendorSelect(
-  interaction: StringSelectMenuInteraction
+  interaction: StringSelectMenuInteraction,
 ) {
   const [, userId] = interaction.customId.split(":");
   if (interaction.user.id !== userId) {
@@ -114,13 +114,13 @@ export async function handleVendorSelect(
 
   const buttonRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
     buyButton,
-    cancelButton
+    cancelButton,
   );
 
   const embed = new EmbedBuilder()
     .setTitle(`${VENDOR_EMOJI} Purchase: ${item.name}`)
     .setDescription(
-      `**Price:** ${stockItem.price} Mora\n**Stock Left:** ${stockItem.stock}\n\nDo you want to buy this item?`
+      `**Price:** ${stockItem.price} Mora\n**Stock Left:** ${stockItem.stock}\n\nDo you want to buy this item?`,
     )
     .setColor(0x00ff99);
 

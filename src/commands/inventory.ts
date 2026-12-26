@@ -1,12 +1,12 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
-  EmbedBuilder,
   AttachmentBuilder,
+  type ChatInputCommandInteraction,
+  EmbedBuilder,
   MessageFlags,
+  SlashCommandBuilder,
 } from "discord.js";
-import User, { UserDocument } from "../models/user.js";
 import { itemsData } from "../data/items.js";
+import User, { type UserDocument } from "../models/user.js";
 
 export default {
   data: new SlashCommandBuilder()

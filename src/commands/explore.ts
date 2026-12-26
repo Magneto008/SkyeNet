@@ -1,10 +1,10 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  type ChatInputCommandInteraction,
   EmbedBuilder,
+  SlashCommandBuilder,
 } from "discord.js";
 import { mapsData } from "../data/maps.js";
 
@@ -23,7 +23,7 @@ export default {
           "",
           "Each path offers **reward**, **risk**, and a chance to make poor life choices.",
           "Choose carefully — I do *not* intervene.",
-        ].join("\n")
+        ].join("\n"),
       )
       .setFooter({
         text: "Some explorers return wealthy. Others return as legends. Brief legends.",
@@ -42,7 +42,7 @@ export default {
         new ButtonBuilder()
           .setCustomId(`${map.id}:${interaction.user.id}`)
           .setLabel(map.name)
-          .setStyle(ButtonStyle.Primary)
+          .setStyle(ButtonStyle.Primary),
       );
 
       if (index === mapsData.length - 1) {

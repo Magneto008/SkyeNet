@@ -1,13 +1,13 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
-  EmbedBuilder,
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
+  type ChatInputCommandInteraction,
+  EmbedBuilder,
+  SlashCommandBuilder,
 } from "discord.js";
 import { creaturesData as creatures } from "../data/creatures.js";
-import User, { UserDocument } from "../models/user.js";
+import User, { type UserDocument } from "../models/user.js";
 
 // Utility function to get the URL of an emoji by its Discord ID
 function getEmojiUrl(emoji: string): string | null {
@@ -29,7 +29,7 @@ export default {
 
       if (!user) {
         await interaction.editReply(
-          "❌ You don't have a profile yet. Use `/help` to begin!"
+          "❌ You don't have a profile yet. Use `/help` to begin!",
         );
         return;
       }
@@ -42,7 +42,7 @@ export default {
       const creature = creatures[Math.floor(Math.random() * creatures.length)];
       if (!creature) {
         await interaction.editReply(
-          "❌ Could not find a creature to encounter."
+          "❌ Could not find a creature to encounter.",
         );
         return;
       }
@@ -54,7 +54,7 @@ export default {
           `${creature.emoji} **${creature.name}** emerges!\n\n` +
             `**HP:** ${creature.maxHealth}\n**Attack:** ${creature.attack}\n\n` +
             `**Your HP:** ${user.health}/${user.maxHealth}\n\n` +
-            `*Will you face it in battle or try to befriend it?*`
+            `*Will you face it in battle or try to befriend it?*`,
         )
         .setThumbnail(getEmojiUrl(creature.emoji) ?? null)
         .setColor("Red");
@@ -68,7 +68,7 @@ export default {
         new ButtonBuilder()
           .setCustomId(`befriend:${creature.id}:${userId}`)
           .setLabel("💖 Befriend")
-          .setStyle(ButtonStyle.Success)
+          .setStyle(ButtonStyle.Success),
       );
 
       await interaction.editReply({
@@ -79,11 +79,11 @@ export default {
       console.error("Encounter command error:", err);
       if (interaction.deferred || interaction.replied) {
         await interaction.editReply(
-          "❌ Something went wrong while starting your encounter."
+          "❌ Something went wrong while starting your encounter.",
         );
       } else {
         await interaction.reply(
-          "❌ Something went wrong while starting your encounter."
+          "❌ Something went wrong while starting your encounter.",
         );
       }
     }

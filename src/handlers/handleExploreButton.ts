@@ -1,12 +1,12 @@
 import {
-  ButtonInteraction,
-  EmbedBuilder,
   AttachmentBuilder,
+  type ButtonInteraction,
+  EmbedBuilder,
   MessageFlags,
 } from "discord.js";
+import { type GameItem, itemsData } from "../data/items.js";
+import { type MapData, mapsData } from "../data/maps.js";
 import User from "../models/user.js";
-import { itemsData, GameItem } from "../data/items.js";
-import { mapsData, MapData } from "../data/maps.js";
 import { addExperience } from "../utils/levelSystem.js";
 
 const cooldowns = new Map<string, number>();
@@ -95,7 +95,7 @@ export default async function handleButton(interaction: ButtonInteraction) {
   if (died) {
     const moraLost = Math.min(
       user.wallet,
-      Math.floor(Math.random() * 901) + 100
+      Math.floor(Math.random() * 901) + 100,
     );
 
     user.wallet -= moraLost;
@@ -111,7 +111,7 @@ export default async function handleButton(interaction: ButtonInteraction) {
           `They escaped… barely.`,
           ``,
           `💸 Lost **◇${moraLost} Mora**`,
-        ].join("\n")
+        ].join("\n"),
       )
       .setFooter({
         text: `Wallet: ◇${user.wallet}`,
@@ -152,7 +152,7 @@ export default async function handleButton(interaction: ButtonInteraction) {
     });
 
     const fallbackPool = (map.possibleItems ?? itemsData).filter(
-      (item) => item.dropChance > 0
+      (item) => item.dropChance > 0,
     );
 
     const finalPool = pool.length ? pool : fallbackPool;
@@ -185,7 +185,7 @@ export default async function handleButton(interaction: ButtonInteraction) {
   description.push(
     `🗺️ **${interaction.user.username}** explored **${map.name}**.`,
     `💰 Earned **◇${earnedMora} Mora**`,
-    `✨ Gained **+${xpGained} XP**`
+    `✨ Gained **+${xpGained} XP**`,
   );
 
   if (foundItem) {
@@ -220,7 +220,7 @@ export default async function handleButton(interaction: ButtonInteraction) {
             .setColor(0x00ff99)
             .setThumbnail(interaction.user.displayAvatarURL())
             .setDescription(
-              `You reached **Level ${newLevel}**!\nKeep pushing your luck in the Grove.`
+              `You reached **Level ${newLevel}**!\nKeep pushing your luck in the Grove.`,
             )
             .addFields({
               name: "❤️ Max Health",

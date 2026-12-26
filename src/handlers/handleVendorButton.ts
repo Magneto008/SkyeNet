@@ -1,16 +1,16 @@
 import {
-  ButtonInteraction,
-  EmbedBuilder,
   ActionRowBuilder,
   ButtonBuilder,
+  type ButtonInteraction,
+  EmbedBuilder,
   MessageFlags,
 } from "discord.js";
-import User from "../models/user.js";
-import { vendor } from "../data/vendor.js";
 import { itemsData } from "../data/items.js";
+import { vendor } from "../data/vendor.js";
+import User from "../models/user.js";
 
 export default async function handleVendorButton(
-  interaction: ButtonInteraction
+  interaction: ButtonInteraction,
 ) {
   const [action, itemId, allowedUserId] = interaction.customId.split(":");
 
@@ -100,7 +100,7 @@ export default async function handleVendorButton(
     .setDescription(
       `**${interaction.user.username}** bought **${
         itemData?.name || "Unknown Item"
-      }** for ◇${stockItem.price}!`
+      }** for ◇${stockItem.price}!`,
     )
     .setColor(0x00ff99)
     .setFooter({ text: `Wallet: ◇${user.wallet}` })

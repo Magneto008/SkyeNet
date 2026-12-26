@@ -1,10 +1,10 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
-  GuildMember,
+  type ChatInputCommandInteraction,
   EmbedBuilder,
-  PermissionFlagsBits,
+  type GuildMember,
   MessageFlags,
+  PermissionFlagsBits,
+  SlashCommandBuilder,
 } from "discord.js";
 import User from "../models/user.js";
 
@@ -15,13 +15,13 @@ export const data = new SlashCommandBuilder()
     option
       .setName("target")
       .setDescription("Select the user to damage")
-      .setRequired(true)
+      .setRequired(true),
   )
   .addIntegerOption((option) =>
     option
       .setName("amount")
       .setDescription("Amount of damage to deal")
-      .setRequired(true)
+      .setRequired(true),
   )
   .setDefaultMemberPermissions(PermissionFlagsBits.Administrator); // Optional: restrict to admin
 
@@ -61,7 +61,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     .setTitle(`💥 Damage Applied`)
     .setDescription(
       `**${targetMember.user.username}** took **${damageAmount} damage**!\n` +
-        `Current Health: **${user.health}/${user.maxHealth}**`
+        `Current Health: **${user.health}/${user.maxHealth}**`,
     )
     .setColor(0xff5555)
     .setThumbnail(targetMember.user.displayAvatarURL())

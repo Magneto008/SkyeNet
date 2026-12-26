@@ -1,10 +1,10 @@
 import {
-  ChatInputCommandInteraction,
-  SlashCommandBuilder,
   ActionRowBuilder,
+  type ChatInputCommandInteraction,
+  EmbedBuilder,
+  SlashCommandBuilder,
   StringSelectMenuBuilder,
   StringSelectMenuOptionBuilder,
-  EmbedBuilder,
 } from "discord.js";
 import { craftingRecipes } from "../data/craftingRecepies.js";
 import { itemsData } from "../data/items.js";
@@ -33,7 +33,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
       .addOptions(options);
 
     const row = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-      selectMenu
+      selectMenu,
     );
 
     // --- Replace with your bot’s custom emoji ID ---
@@ -44,7 +44,7 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     const craftEmbed = new EmbedBuilder()
       .setTitle("⚒️ Crafting Station")
       .setDescription(
-        "Welcome to the **Crafting Station**!\n\nSelect a recipe from the menu below to see what ingredients are required.\nOnce you select, I’ll show you the materials you need to craft it."
+        "Welcome to the **Crafting Station**!\n\nSelect a recipe from the menu below to see what ingredients are required.\nOnce you select, I’ll show you the materials you need to craft it.",
       )
       .setColor("Blue")
       .setThumbnail(emojiUrl)
@@ -61,11 +61,11 @@ export async function execute(interaction: ChatInputCommandInteraction) {
     console.error("Craft command error:", error);
     if (interaction.deferred || interaction.replied) {
       await interaction.editReply(
-        "❌ Something went wrong while opening the crafting menu."
+        "❌ Something went wrong while opening the crafting menu.",
       );
     } else {
       await interaction.reply(
-        "❌ Something went wrong while opening the crafting menu."
+        "❌ Something went wrong while opening the crafting menu.",
       );
     }
   }

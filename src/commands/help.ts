@@ -1,7 +1,7 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
+  type ChatInputCommandInteraction,
   EmbedBuilder,
+  SlashCommandBuilder,
 } from "discord.js";
 
 export default {
@@ -19,7 +19,7 @@ export default {
           "",
           "This is **Pixel Grove** — a realm of risk, reward, and poor life choices.",
           "I am **Skye**. I keep the balance. I also keep score.",
-        ].join("\n")
+        ].join("\n"),
       )
       .setThumbnail(interaction.client.user.displayAvatarURL())
       .addFields(
@@ -36,7 +36,7 @@ export default {
         {
           name: "⚠️ A Friendly Warning",
           value: "Death is real here.\nLuck is temporary.\nSkye is eternal.",
-        }
+        },
       )
       .setFooter({
         text: "Type /explore when you’re ready. Or don’t. I’ll wait.",

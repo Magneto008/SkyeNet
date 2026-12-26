@@ -1,11 +1,12 @@
-import { MessageFlags, MessageComponentInteraction } from "discord.js";
-import handleVendorButton from "./handleVendorButton.js";
-import handleExploreButton from "./handleExploreButton.js";
+import { type MessageComponentInteraction, MessageFlags } from "discord.js";
 import { handleFightInteraction } from "./combatHandlers.js";
 import { handleSelectMenuInteraction } from "./dropdownHandler.js";
 import { handlePrepareBattle } from "./handleBattleButton.js";
-import { handleSelectCraft } from "./handleCraftSelect.js";
+import { handleBefriendButton } from "./handleBefriendButton.js";
 import { handleCraftConfirmation } from "./handleCraftConfirmation.js";
+import { handleSelectCraft } from "./handleCraftSelect.js";
+import handleExploreButton from "./handleExploreButton.js";
+import handleVendorButton from "./handleVendorButton.js";
 import {
   handleVendorBuy,
   handleVendorCancel,
@@ -13,11 +14,10 @@ import {
   handleVendorRefresh,
   handleVendorSelect,
 } from "./vendorHelpers.js";
-import { handleBefriendButton } from "./handleBefriendButton.js";
 
 // The function now accepts the base component interaction type
 export default async function handleComponentInteraction(
-  interaction: MessageComponentInteraction
+  interaction: MessageComponentInteraction,
 ) {
   try {
     // === 1. Vendor/Buy Button (Only buttons) ===

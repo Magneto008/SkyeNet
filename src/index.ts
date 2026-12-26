@@ -1,25 +1,22 @@
 import fs from "node:fs";
 import path from "node:path";
-import { pathToFileURL, fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import {
+  type AutocompleteInteraction,
+  type ChatInputCommandInteraction,
   Client,
   Collection,
   Events,
   GatewayIntentBits,
-  Interaction,
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
-  AutocompleteInteraction,
-  REST,
-  Routes,
-  RESTPostAPIApplicationCommandsJSONBody,
+  type Interaction,
   MessageFlags,
+  REST,
+  type RESTPostAPIApplicationCommandsJSONBody,
+  Routes,
+  type SlashCommandBuilder,
 } from "discord.js";
-import * as dotenv from "dotenv";
 import mongoose from "mongoose";
 import handleButton from "./handlers/buttonHandler.js";
-
-dotenv.config();
 
 // ------------------------------
 // Type Declarations
@@ -76,7 +73,7 @@ const commandFiles = fs
   .readdirSync(commandsPath)
   .filter(
     (file) =>
-      (file.endsWith(".ts") || file.endsWith(".js")) && !file.endsWith(".d.ts")
+      (file.endsWith(".ts") || file.endsWith(".js")) && !file.endsWith(".d.ts"),
   );
 
 const commandsData: RESTPostAPIApplicationCommandsJSONBody[] = [];
@@ -93,7 +90,7 @@ for (const file of commandFiles) {
     console.log(`✅ Loaded command: ${command.data.name}`);
   } else {
     console.log(
-      `[⚠️] Command at ${filePath} missing "data" or "execute" property.`
+      `[⚠️] Command at ${filePath} missing "data" or "execute" property.`,
     );
   }
 }
@@ -118,9 +115,9 @@ const registerCommands = async () => {
     await rest.put(
       Routes.applicationGuildCommands(
         process.env.CLIENT_ID,
-        process.env.GUILD_ID
+        process.env.GUILD_ID,
       ),
-      { body: commandsData }
+      { body: commandsData },
     );
     console.log("✅ Successfully deployed all commands.");
   } catch (error) {
@@ -157,7 +154,7 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
 
     if (!command) {
       console.error(
-        `No command matching ${interaction.commandName} was found.`
+        `No command matching ${interaction.commandName} was found.`,
       );
       return;
     }

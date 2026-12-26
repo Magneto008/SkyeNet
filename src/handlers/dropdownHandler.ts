@@ -1,15 +1,15 @@
 import {
-  EmbedBuilder,
+  ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  StringSelectMenuInteraction,
+  EmbedBuilder,
   MessageFlags,
   StringSelectMenuBuilder,
-  ActionRowBuilder,
+  type StringSelectMenuInteraction,
 } from "discord.js";
-import User from "../models/user.js";
 import { creaturesData } from "../data/creatures.js";
-import { itemsData, WeaponItem, ShieldItem } from "../data/items.js";
+import { type ShieldItem, type WeaponItem, itemsData } from "../data/items.js";
+import User from "../models/user.js";
 
 export const userGearSelections = new Map<
   string,
@@ -23,7 +23,7 @@ function getEmojiUrl(emoji: string): string | null {
 }
 
 export async function handleSelectMenuInteraction(
-  interaction: StringSelectMenuInteraction
+  interaction: StringSelectMenuInteraction,
 ) {
   try {
     const [action, creatureId, userId] = interaction.customId.split(":");
@@ -69,10 +69,10 @@ export async function handleSelectMenuInteraction(
 
     // Find selected gear
     const selectedWeapon = itemsData.find(
-      (i): i is WeaponItem => i.id === weaponId && i.type === "weapon"
+      (i): i is WeaponItem => i.id === weaponId && i.type === "weapon",
     );
     const selectedShield = itemsData.find(
-      (i): i is ShieldItem => i.id === shieldId && i.type === "shield"
+      (i): i is ShieldItem => i.id === shieldId && i.type === "shield",
     );
 
     // Calculate user stats based on items and base stats
@@ -109,7 +109,7 @@ export async function handleSelectMenuInteraction(
     // Death chance based on attack vs defense difference, health, capped at 15%
     const dieChance = Math.min(
       15,
-      Math.max(1, (creatureAttack - userDefense) * (1 - healthRatio) * 1.5)
+      Math.max(1, (creatureAttack - userDefense) * (1 - healthRatio) * 1.5),
     );
 
     // Remaining chance is lose chance
@@ -125,9 +125,9 @@ export async function handleSelectMenuInteraction(
         `${creature.emoji} **${creature.name}** has appeared!\n\n` +
           `**HP:** ${creature.maxHealth}\n**Attack:** ${creature.attack}\n\n` +
           `**Your Current HP:** ${user.health}/${user.maxHealth} (${Math.round(
-            healthRatio * 100
+            healthRatio * 100,
           )}%)\n\n` +
-          `*Select your gear below before you decide! Items are consumed upon fighting.*`
+          `*Select your gear below before you decide! Items are consumed upon fighting.*`,
       )
       .setThumbnail(getEmojiUrl(creature.emoji) ?? null)
       .setColor("Red");
@@ -152,7 +152,7 @@ export async function handleSelectMenuInteraction(
           `**Win:** ${winChance.toFixed(1)}%\n` +
           `**Lose:** ${loseChance.toFixed(1)}%\n` +
           `**Die:** ${dieChance.toFixed(1)}%`,
-      }
+      },
     );
 
     // Build weapon select menu options with selected default
@@ -213,16 +213,16 @@ export async function handleSelectMenuInteraction(
     // Build updated component rows with select menus and buttons
     const weaponRow =
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-        weaponSelectMenu
+        weaponSelectMenu,
       );
     const shieldRow =
       new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-        shieldSelectMenu
+        shieldSelectMenu,
       );
 
     const buttonsRow = new ActionRowBuilder<ButtonBuilder>().addComponents(
       fightButton,
-      runButton
+      runButton,
     );
 
     // Update message with new embed and components

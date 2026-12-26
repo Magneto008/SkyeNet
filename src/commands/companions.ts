@@ -1,10 +1,10 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
+  type ChatInputCommandInteraction,
   EmbedBuilder,
+  SlashCommandBuilder,
 } from "discord.js";
+import { type CreatureRarity, creaturesData } from "../data/creatures.js";
 import User from "../models/user.js";
-import { creaturesData, CreatureRarity } from "../data/creatures.js";
 
 export default {
   data: new SlashCommandBuilder()
@@ -20,14 +20,14 @@ export default {
 
       if (!user) {
         await interaction.editReply(
-          "❌ You don't have a profile yet. Use `/help` to begin your adventure!"
+          "❌ You don't have a profile yet. Use `/help` to begin your adventure!",
         );
         return;
       }
 
       if (!user.creatures || user.creatures.length === 0) {
         await interaction.editReply(
-          "💭 You haven't befriended any creatures yet!"
+          "💭 You haven't befriended any creatures yet!",
         );
         return;
       }
@@ -71,10 +71,10 @@ export default {
         embeds.push(
           new EmbedBuilder()
             .setTitle(
-              `${rarity.charAt(0).toUpperCase() + rarity.slice(1)} Companions`
+              `${rarity.charAt(0).toUpperCase() + rarity.slice(1)} Companions`,
             )
             .setDescription(list.join("\n\n"))
-            .setColor(rarityColors[rarity])
+            .setColor(rarityColors[rarity]),
         );
       }
 
@@ -85,7 +85,7 @@ export default {
     } catch (error) {
       console.error("Error in /companions command:", error);
       await interaction.editReply(
-        "❌ Something went wrong while fetching your companions."
+        "❌ Something went wrong while fetching your companions.",
       );
     }
   },

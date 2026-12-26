@@ -1,4 +1,4 @@
-import { UserDocument } from "../models/user.js";
+import type { UserDocument } from "../models/user.js";
 
 /**
  * Adds experience to a user and handles level-ups.
@@ -6,7 +6,7 @@ import { UserDocument } from "../models/user.js";
  */
 export async function addExperience(
   user: UserDocument,
-  amount: number
+  amount: number,
 ): Promise<{
   leveledUp: boolean;
   newLevel: number;

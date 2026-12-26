@@ -6,7 +6,7 @@ export function buildBar(
   max: number,
   filledEmoji: string,
   emptyEmoji = "⬛",
-  segments = 10
+  segments = 10,
 ): string {
   if (max <= 0) return emptyEmoji.repeat(segments);
 

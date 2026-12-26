@@ -1,13 +1,13 @@
 // src/commands/creature.ts
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
-  AutocompleteInteraction,
+  type AutocompleteInteraction,
+  type ChatInputCommandInteraction,
   EmbedBuilder,
   MessageFlags,
+  SlashCommandBuilder,
 } from "discord.js";
+import { type Creature, creaturesData } from "../data/creatures.js";
 import User from "../models/user.js";
-import { creaturesData, Creature } from "../data/creatures.js";
 
 // Map rarity to embed color
 const rarityColors: Record<Creature["rarity"], number> = {
@@ -33,7 +33,7 @@ export default {
         .setName("name")
         .setDescription("The name or ID of the creature")
         .setRequired(true)
-        .setAutocomplete(true)
+        .setAutocomplete(true),
     ),
 
   async autocomplete(interaction: AutocompleteInteraction) {
@@ -42,7 +42,7 @@ export default {
       .filter(
         (creature) =>
           creature.name.toLowerCase().includes(focusedValue) ||
-          creature.id.toLowerCase().includes(focusedValue)
+          creature.id.toLowerCase().includes(focusedValue),
       )
       .slice(0, 25)
       .map((creature) => ({ name: creature.name, value: creature.id }));
@@ -66,7 +66,7 @@ export default {
     const userId = interaction.user.id;
     const user = await User.findOne({ userId });
     const ownedCreature = user?.creatures.find(
-      (c) => c.creatureId === creature.id
+      (c) => c.creatureId === creature.id,
     );
     const quantity = ownedCreature?.quantity ?? 0;
 
@@ -87,7 +87,7 @@ export default {
         },
         { name: "Attack", value: creature.attack.toString(), inline: true },
         { name: "Rarity", value: creature.rarity, inline: true },
-        { name: "Owned", value: quantity.toString(), inline: true }
+        { name: "Owned", value: quantity.toString(), inline: true },
       );
 
     // Set custom emoji as thumbnail

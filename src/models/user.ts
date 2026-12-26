@@ -1,4 +1,4 @@
-import mongoose, { Model, Schema } from "mongoose";
+import mongoose, { type Model, Schema } from "mongoose";
 
 /* ---------- Types ---------- */
 
@@ -60,7 +60,7 @@ const inventoryItemSchema = new Schema<InventoryItem>(
     itemId: { type: String, required: true },
     quantity: { type: Number, required: true },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const creatureSchema = new Schema<Creature>(
@@ -68,7 +68,7 @@ const creatureSchema = new Schema<Creature>(
     creatureId: { type: String, required: true },
     quantity: { type: Number, default: 1 },
   },
-  { _id: false }
+  { _id: false },
 );
 
 const equipmentSchema = new Schema<EquipmentSlots>(
@@ -76,7 +76,7 @@ const equipmentSchema = new Schema<EquipmentSlots>(
     weapon: { type: String, default: null },
     shield: { type: String, default: null },
   },
-  { _id: false }
+  { _id: false },
 );
 
 /* ---------- User Schema ---------- */
@@ -149,7 +149,7 @@ userSchema.methods.applyBuff = function (buff: Buff, durationMs: number) {
 
 const User: Model<UserDocument> = mongoose.model<UserDocument>(
   "User",
-  userSchema
+  userSchema,
 );
 
 export default User;

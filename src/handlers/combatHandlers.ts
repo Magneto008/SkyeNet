@@ -1,16 +1,16 @@
 import {
-  ButtonInteraction,
-  EmbedBuilder,
-  MessageFlags,
   ActionRowBuilder,
   ButtonBuilder,
+  type ButtonInteraction,
   ButtonStyle,
+  EmbedBuilder,
+  MessageFlags,
 } from "discord.js";
-import User from "../models/user.js";
 import { creaturesData } from "../data/creatures.js";
 import { itemsData } from "../data/items.js";
-import { userGearSelections } from "./dropdownHandler.js";
+import User from "../models/user.js";
 import { getEquippedStats } from "../services/equipment.service.js";
+import { userGearSelections } from "./dropdownHandler.js";
 
 interface StoredBattleReport {
   userId: string;

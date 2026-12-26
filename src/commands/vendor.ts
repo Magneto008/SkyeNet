@@ -1,6 +1,9 @@
-import { SlashCommandBuilder, ChatInputCommandInteraction } from "discord.js";
-import { renderVendorView } from "../handlers/vendorHelpers.js";
+import {
+  type ChatInputCommandInteraction,
+  SlashCommandBuilder,
+} from "discord.js";
 import { rotateVendorStock, vendor } from "../data/vendor.js";
+import { renderVendorView } from "../handlers/vendorHelpers.js";
 
 export default {
   data: new SlashCommandBuilder()

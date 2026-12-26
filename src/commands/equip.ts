@@ -1,11 +1,11 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
-  AutocompleteInteraction,
+  type AutocompleteInteraction,
+  type ChatInputCommandInteraction,
   MessageFlags,
+  SlashCommandBuilder,
 } from "discord.js";
-import User from "../models/user.js";
 import { getItemById } from "../helpers/items.js";
+import User from "../models/user.js";
 import { equipItem } from "../services/equipment.service.js";
 
 export default {
@@ -17,7 +17,7 @@ export default {
         .setName("item")
         .setDescription("Weapon or shield to equip")
         .setRequired(true)
-        .setAutocomplete(true)
+        .setAutocomplete(true),
     ),
 
   async autocomplete(interaction: AutocompleteInteraction) {
@@ -34,13 +34,13 @@ export default {
       .map((inv) => getItemById(inv.itemId))
       .filter(
         (item): item is NonNullable<typeof item> =>
-          !!item && (item.type === "weapon" || item.type === "shield")
+          !!item && (item.type === "weapon" || item.type === "shield"),
       )
       .map((item) => ({ name: item.name, value: item.id }))
       .filter(
         (choice) =>
           choice.name.toLowerCase().includes(focused) ||
-          choice.value.toLowerCase().includes(focused)
+          choice.value.toLowerCase().includes(focused),
       )
       .slice(0, 25);
 
@@ -53,13 +53,17 @@ export default {
     try {
       const equipment = await equipItem(interaction.user.id, itemId);
       const equippedItem = getItemById(itemId);
-      const weapon = equipment.weapon ? getItemById(equipment.weapon) : undefined;
-      const shield = equipment.shield ? getItemById(equipment.shield) : undefined;
+      const weapon = equipment.weapon
+        ? getItemById(equipment.weapon)
+        : undefined;
+      const shield = equipment.shield
+        ? getItemById(equipment.shield)
+        : undefined;
 
       await interaction.reply(
         `Fine. You are now using **${equippedItem?.name ?? itemId}**.\n` +
           `Weapon: **${weapon?.name ?? "None"}**\n` +
-          `Shield: **${shield?.name ?? "None"}**`
+          `Shield: **${shield?.name ?? "None"}**`,
       );
     } catch (error) {
       const message =

@@ -1,7 +1,7 @@
-import { ButtonInteraction } from "discord.js";
+import type { ButtonInteraction } from "discord.js";
 import { craftingRecipes } from "../data/craftingRecepies.js";
-import { craftItem } from "../utils/craftUtils.js";
 import User from "../models/user.js";
+import { craftItem } from "../utils/craftUtils.js";
 
 export async function handleCraftConfirmation(interaction: ButtonInteraction) {
   const { customId } = interaction;

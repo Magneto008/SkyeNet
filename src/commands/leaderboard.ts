@@ -1,7 +1,7 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
+  type ChatInputCommandInteraction,
   EmbedBuilder,
+  SlashCommandBuilder,
 } from "discord.js";
 import User from "../models/user.js";
 
@@ -28,7 +28,7 @@ export default {
         } catch {
           return `**#${index + 1}** - Unknown User: ◇${user.wallet}`;
         }
-      })
+      }),
     );
 
     const embed = new EmbedBuilder()

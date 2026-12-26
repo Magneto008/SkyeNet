@@ -1,7 +1,7 @@
-import { ButtonInteraction, EmbedBuilder, MessageFlags } from "discord.js";
-import User from "../models/user.js";
-import { itemsData } from "../data/items.js";
+import { type ButtonInteraction, EmbedBuilder, MessageFlags } from "discord.js";
 import { creaturesData } from "../data/creatures.js";
+import { itemsData } from "../data/items.js";
+import User from "../models/user.js";
 
 export async function handleBefriendButton(interaction: ButtonInteraction) {
   try {
@@ -75,7 +75,7 @@ export async function handleBefriendButton(interaction: ButtonInteraction) {
         .setDescription(
           `${creature.emoji} **${creature.name}** is now part of your collection!\n\n` +
             `You can view your creatures with \`/companions\`.\n` +
-            `**Success Chance:** ${(totalChance * 100).toFixed(1)}%`
+            `**Success Chance:** ${(totalChance * 100).toFixed(1)}%`,
         )
         .setColor("Green");
 
@@ -98,7 +98,7 @@ export async function handleBefriendButton(interaction: ButtonInteraction) {
         .setTitle(`💔 ${creature.name} refused your friendship`)
         .setDescription(
           `${failText}\n\n` +
-            `**Chance to succeed was:** ${(totalChance * 100).toFixed(1)}%`
+            `**Chance to succeed was:** ${(totalChance * 100).toFixed(1)}%`,
         )
         .setColor("DarkGrey");
 

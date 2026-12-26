@@ -1,9 +1,9 @@
 import {
-  SlashCommandBuilder,
-  CommandInteraction,
-  EmbedBuilder,
   AttachmentBuilder,
+  type CommandInteraction,
+  EmbedBuilder,
   MessageFlags,
+  SlashCommandBuilder,
 } from "discord.js";
 import User from "../models/user.js";
 

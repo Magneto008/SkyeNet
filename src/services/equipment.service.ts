@@ -1,6 +1,6 @@
-import User, { UserDocument } from "../models/user.js";
+import type { GameItem, ShieldItem, WeaponItem } from "../data/items.js";
 import { getItemById } from "../helpers/items.js";
-import { GameItem, ShieldItem, WeaponItem } from "../data/items.js";
+import User, { type UserDocument } from "../models/user.js";
 
 export type EquipmentSlot = "weapon" | "shield";
 
@@ -26,7 +26,7 @@ export const rarityMultiplier: Record<GameItem["rarity"], number> = {
 
 export async function equipItem(
   userId: string,
-  itemId: string
+  itemId: string,
 ): Promise<EquipmentState> {
   const item = getItemById(itemId);
   if (!item) {
@@ -59,7 +59,7 @@ export async function equipItem(
 
 export async function unequipItem(
   userId: string,
-  slot: EquipmentSlot
+  slot: EquipmentSlot,
 ): Promise<EquipmentState> {
   const user = await User.findOne({ userId });
   if (!user) {
@@ -86,8 +86,10 @@ export function getEquippedStats(user: UserDocument): EquippedStats {
   const weaponItem = weaponId ? getItemById(weaponId) : undefined;
   const shieldItem = shieldId ? getItemById(shieldId) : undefined;
 
-  const weapon = weaponItem?.type === "weapon" ? (weaponItem as WeaponItem) : null;
-  const shield = shieldItem?.type === "shield" ? (shieldItem as ShieldItem) : null;
+  const weapon =
+    weaponItem?.type === "weapon" ? (weaponItem as WeaponItem) : null;
+  const shield =
+    shieldItem?.type === "shield" ? (shieldItem as ShieldItem) : null;
 
   const attackBase = weapon?.stats.damage ?? 0; // map damage -> attack internally
   const defenseBase = shield?.stats.defense ?? 0;

@@ -1,12 +1,12 @@
 import {
-  SlashCommandBuilder,
-  ChatInputCommandInteraction,
-  GuildMember,
+  type ChatInputCommandInteraction,
   EmbedBuilder,
+  type GuildMember,
   MessageFlags,
+  SlashCommandBuilder,
 } from "discord.js";
-import User from "../models/user.js";
 import { buildBar, clamp } from "../helpers/index.js";
+import User from "../models/user.js";
 
 export default {
   data: new SlashCommandBuilder()
@@ -83,7 +83,7 @@ export default {
           value: `${totalCreatures}`,
           inline: true,
         },
-        { name: "Active Buffs", value: activeBuffs }
+        { name: "Active Buffs", value: activeBuffs },
       )
       .setTimestamp()
       .setFooter({
