@@ -1,4 +1,10 @@
-import { EmbedBuilder } from "discord.js";
+import {
+  ContainerBuilder,
+  MessageFlags,
+  SeparatorBuilder,
+  SeparatorSpacingSize,
+  TextDisplayBuilder,
+} from "discord.js";
 
 export const COLORS = {
   primary: 0x38bdf8,
@@ -28,14 +34,6 @@ export const RARITY_BADGE: Record<Rarity, string> = {
   legendary: "🟡",
 };
 
-export const RARITY_MULTIPLIER: Record<Rarity, number> = {
-  common: 1,
-  uncommon: 1.25,
-  rare: 1.6,
-  epic: 2.1,
-  legendary: 3,
-};
-
 export function progressBar(current: number, max: number, length = 10): string {
   const safeMax = Math.max(1, max);
   const clamped = Math.max(0, Math.min(current, safeMax));
@@ -56,19 +54,44 @@ export function formatDuration(ms: number): string {
   return `${totalSeconds}s`;
 }
 
-export function errorEmbed(message: string): EmbedBuilder {
-  return new EmbedBuilder()
-    .setColor(COLORS.danger)
-    .setDescription(`❌ ${message}`);
-}
-
-export function successEmbed(title: string, description: string): EmbedBuilder {
-  return new EmbedBuilder()
-    .setColor(COLORS.success)
-    .setTitle(title)
-    .setDescription(description);
-}
-
 export function capitalize(text: string): string {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/* ── Discord Components V2 Helpers ── */
+
+export function text(content: string): TextDisplayBuilder {
+  return new TextDisplayBuilder().setContent(content);
+}
+
+export function divider(large = false): SeparatorBuilder {
+  return new SeparatorBuilder()
+    .setDivider(true)
+    .setSpacing(
+      large ? SeparatorSpacingSize.Large : SeparatorSpacingSize.Small,
+    );
+}
+
+export function card(accentColor: number): ContainerBuilder {
+  return new ContainerBuilder().setAccentColor(accentColor);
+}
+
+export function v2Flags(ephemeral = false): number {
+  return ephemeral
+    ? MessageFlags.IsComponentsV2 | MessageFlags.Ephemeral
+    : MessageFlags.IsComponentsV2;
+}
+
+export function errorCard(message: string): ContainerBuilder {
+  return card(COLORS.danger).addTextDisplayComponents(text(`❌ ${message}`));
+}
+
+export function successCard(
+  title: string,
+  description: string,
+): ContainerBuilder {
+  return card(COLORS.success)
+    .addTextDisplayComponents(text(`### ${title}`))
+    .addSeparatorComponents(divider())
+    .addTextDisplayComponents(text(description));
 }

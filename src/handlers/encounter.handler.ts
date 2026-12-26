@@ -1,8 +1,4 @@
-import {
-  EmbedBuilder,
-  type MessageComponentInteraction,
-  MessageFlags,
-} from "discord.js";
+import type { MessageComponentInteraction } from "discord.js";
 import { getCreatureById } from "../data/creatures.js";
 import { getItemById } from "../data/items.js";
 import { simulateBattle } from "../services/combat.service.js";
@@ -17,9 +13,13 @@ import {
   COLORS,
   RARITY_BADGE,
   capitalize,
-  errorEmbed,
+  card,
+  divider,
+  errorCard,
   formatMora,
   progressBar,
+  text,
+  v2Flags,
 } from "../utils/embeds.js";
 import { isOwnerOfComponent } from "./router.js";
 
@@ -31,8 +31,8 @@ export async function handleEncounterComponent(
   const [, action, creatureId, ownerId] = interaction.customId.split(":");
   if (!isOwnerOfComponent(interaction, ownerId)) {
     await interaction.reply({
-      embeds: [errorEmbed("This encounter isn't yours.")],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard("This encounter isn't yours.")],
+      flags: v2Flags(true),
     });
     return;
   }
@@ -46,11 +46,13 @@ export async function handleEncounterComponent(
   if (action === "run") {
     const escaped = Math.random() < 0.7;
     if (escaped) {
-      const embed = new EmbedBuilder()
-        .setColor(COLORS.neutral)
-        .setTitle(`🏃 Escaped from ${creature.name}`)
-        .setDescription("You slipped away safely without a scratch.");
-      await interaction.editReply({ embeds: [embed], components: [] });
+      const container = card(COLORS.neutral)
+        .addTextDisplayComponents(text(`### 🏃 Escaped from ${creature.name}`))
+        .addSeparatorComponents(divider())
+        .addTextDisplayComponents(
+          text("You slipped away safely without a scratch."),
+        );
+      await interaction.editReply({ components: [container] });
       return;
     }
 
@@ -61,18 +63,19 @@ export async function handleEncounterComponent(
     user.health = Math.max(0, user.health - chip);
     await user.save();
 
-    const embed = new EmbedBuilder()
-      .setColor(COLORS.warning)
-      .setTitle(`💨 Narrow Escape!`)
-      .setDescription(
-        `${creature.emoji} **${creature.name}** clipped you on the way out!\n❤️ Took **${chip} damage** (${user.health}/${user.maxHealth} HP left).`,
+    const container = card(COLORS.warning)
+      .addTextDisplayComponents(text("### 💨 Narrow Escape!"))
+      .addSeparatorComponents(divider())
+      .addTextDisplayComponents(
+        text(
+          `${creature.emoji} **${creature.name}** clipped you on the way out!\n❤️ Took **${chip} damage** (${user.health}/${user.maxHealth} HP left).`,
+        ),
       );
-    await interaction.editReply({ embeds: [embed], components: [] });
+    await interaction.editReply({ components: [container] });
     return;
   }
 
   if (action === "befriend") {
-    // Auto-use the best single charm in inventory, if any
     let charmBonus = 0;
     let usedCharmName: string | null = null;
 
@@ -116,43 +119,44 @@ export async function handleEncounterComponent(
       if (xpResult.leveledUp) {
         lines.push(`\n🎉 **Level Up!** Now **Level ${xpResult.newLevel}**!`);
       }
+      lines.push("-# Equip it with /companions for passive bonuses!");
 
-      const embed = new EmbedBuilder()
-        .setColor(COLORS.success)
-        .setTitle(`💖 Befriended ${creature.name}!`)
-        .setDescription(lines.join("\n"))
-        .setFooter({ text: "Equip it with /companions for passive bonuses!" });
+      const container = card(COLORS.success)
+        .addTextDisplayComponents(text(`### 💖 Befriended ${creature.name}!`))
+        .addSeparatorComponents(divider())
+        .addTextDisplayComponents(text(lines.join("\n")));
 
-      await interaction.editReply({ embeds: [embed], components: [] });
+      await interaction.editReply({ components: [container] });
       return;
     }
 
     await user.save();
-    const embed = new EmbedBuilder()
-      .setColor(COLORS.neutral)
-      .setTitle(`💔 ${creature.name} Fled`)
-      .setDescription(
-        [
-          `${creature.emoji} **${creature.name}** hesitated and vanished.`,
-          `🎯 Success chance was **${(chance * 100).toFixed(0)}%**.`,
-          usedCharmName ? `Used: ${usedCharmName}` : "",
-        ]
-          .filter(Boolean)
-          .join("\n"),
+    const container = card(COLORS.neutral)
+      .addTextDisplayComponents(text(`### 💔 ${creature.name} Fled`))
+      .addSeparatorComponents(divider())
+      .addTextDisplayComponents(
+        text(
+          [
+            `${creature.emoji} **${creature.name}** hesitated and vanished.`,
+            `🎯 Success chance was **${(chance * 100).toFixed(0)}%**.`,
+            usedCharmName ? `Used: ${usedCharmName}` : "",
+          ]
+            .filter(Boolean)
+            .join("\n"),
+        ),
       );
-    await interaction.editReply({ embeds: [embed], components: [] });
+    await interaction.editReply({ components: [container] });
     return;
   }
 
   if (action === "fight") {
     if (user.health <= 0) {
       await interaction.editReply({
-        embeds: [
-          errorEmbed(
+        components: [
+          errorCard(
             "You're knocked out at **0 HP**! Use `/rest` or `/use` to heal first.",
           ),
         ],
-        components: [],
       });
       return;
     }
@@ -193,7 +197,7 @@ export async function handleEncounterComponent(
         ]
       : result.savedByShield
         ? [
-            "🧿 **Ward of Life** prevented Mora loss and knocked-out status!",
+            "🧿 **Ward of Life** prevented Mora loss and knock-out!",
             `✨ XP: **+${xpResult.xpGained}**`,
           ]
         : [
@@ -205,34 +209,44 @@ export async function handleEncounterComponent(
       outcomeLines.push(`🎉 **Level Up!** Now **Level ${xpResult.newLevel}**!`);
     }
 
-    const embed = new EmbedBuilder()
-      .setColor(
-        result.won
-          ? COLORS.success
-          : result.savedByShield
-            ? COLORS.warning
-            : COLORS.danger,
+    const container = card(
+      result.won
+        ? COLORS.success
+        : result.savedByShield
+          ? COLORS.warning
+          : COLORS.danger,
+    )
+      .addTextDisplayComponents(
+        text(
+          `## ${
+            result.won
+              ? `⚔️ Victory vs ${creature.name}!`
+              : result.savedByShield
+                ? `🧿 Saved vs ${creature.name}`
+                : `💀 Defeated by ${creature.name}`
+          }`,
+        ),
       )
-      .setTitle(
-        result.won
-          ? `⚔️ Victory vs ${creature.name}!`
-          : result.savedByShield
-            ? `🧿 Saved vs ${creature.name}`
-            : `💀 Defeated by ${creature.name}`,
+      .addSeparatorComponents(divider())
+      .addTextDisplayComponents(
+        text(
+          [
+            `❤️ **HP:** ${progressBar(user.health, user.maxHealth)} \`${user.health}/${user.maxHealth}\``,
+            `📊 **Dealt:** ${result.totalDamageDealt} | **Taken:** ${result.totalDamageTaken}`,
+          ].join("\n"),
+        ),
       )
-      .setDescription(
-        [
-          `❤️ **HP:** ${progressBar(user.health, user.maxHealth)} \`${user.health}/${user.maxHealth}\``,
-          `📊 **Dealt:** ${result.totalDamageDealt} | **Taken:** ${result.totalDamageTaken}`,
-          "",
-          "**Battle Log**",
-          roundLog || "Instant knockout!",
-          "",
-          ...outcomeLines,
-        ].join("\n"),
+      .addSeparatorComponents(divider())
+      .addTextDisplayComponents(
+        text(`**Battle Log**\n${roundLog || "Instant knockout!"}`),
       )
-      .setFooter({ text: `Wallet: ${formatMora(user.wallet)}` });
+      .addSeparatorComponents(divider())
+      .addTextDisplayComponents(
+        text(
+          [...outcomeLines, `-# Wallet: ${formatMora(user.wallet)}`].join("\n"),
+        ),
+      );
 
-    await interaction.editReply({ embeds: [embed], components: [] });
+    await interaction.editReply({ components: [container] });
   }
 }

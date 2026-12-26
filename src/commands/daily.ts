@@ -1,14 +1,14 @@
 import {
   type ChatInputCommandInteraction,
-  MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
 import { getOrCreateUser } from "../services/user.service.js";
 import {
-  errorEmbed,
+  errorCard,
   formatDuration,
   formatMora,
-  successEmbed,
+  successCard,
+  v2Flags,
 } from "../utils/embeds.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -28,12 +28,12 @@ export async function execute(
 
   if (last > 0 && elapsed < DAY_MS) {
     await interaction.reply({
-      embeds: [
-        errorEmbed(
+      components: [
+        errorCard(
           `Already claimed! Come back in **${formatDuration(DAY_MS - elapsed)}**.`,
         ),
       ],
-      flags: MessageFlags.Ephemeral,
+      flags: v2Flags(true),
     });
     return;
   }
@@ -50,8 +50,8 @@ export async function execute(
   await user.save();
 
   await interaction.reply({
-    embeds: [
-      successEmbed(
+    components: [
+      successCard(
         "🎁 Daily Reward Claimed!",
         [
           `Received **${formatMora(totalReward)}** (${formatMora(baseReward)} + ${formatMora(streakBonus)} streak bonus)`,
@@ -60,5 +60,6 @@ export async function execute(
         ].join("\n"),
       ),
     ],
+    flags: v2Flags(),
   });
 }

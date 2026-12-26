@@ -1,7 +1,6 @@
 import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
-  MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
 import { getItemById, itemsData } from "../data/items.js";
@@ -9,7 +8,12 @@ import {
   getOrCreateUser,
   removeItemFromUser,
 } from "../services/user.service.js";
-import { errorEmbed, formatMora, successEmbed } from "../utils/embeds.js";
+import {
+  errorCard,
+  formatMora,
+  successCard,
+  v2Flags,
+} from "../utils/embeds.js";
 
 export const data = new SlashCommandBuilder()
   .setName("sell")
@@ -51,8 +55,8 @@ export async function execute(
 
   if (!item) {
     await interaction.reply({
-      embeds: [errorEmbed("Item not found.")],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard("Item not found.")],
+      flags: v2Flags(true),
     });
     return;
   }
@@ -60,13 +64,12 @@ export async function execute(
   const user = await getOrCreateUser(interaction.user.id);
   if (!removeItemFromUser(user, item.id, quantity)) {
     await interaction.reply({
-      embeds: [errorEmbed(`You don't have **${quantity}x ${item.name}**.`)],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard(`You don't have **${quantity}x ${item.name}**.`)],
+      flags: v2Flags(true),
     });
     return;
   }
 
-  // Unequip if selling last equipped copy
   const stillOwns = user.items.some((entry) => entry.itemId === item.id);
   if (!stillOwns) {
     if (user.equipment.weapon === item.id) user.equipment.weapon = null;
@@ -78,11 +81,12 @@ export async function execute(
   await user.save();
 
   await interaction.reply({
-    embeds: [
-      successEmbed(
+    components: [
+      successCard(
         "💰 Item Sold!",
         `Sold **${quantity}x ${item.emoji} ${item.name}** for **${formatMora(earned)}**.\nWallet: **${formatMora(user.wallet)}**`,
       ),
     ],
+    flags: v2Flags(),
   });
 }

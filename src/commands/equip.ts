@@ -1,12 +1,11 @@
 import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
-  MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
 import { getItemById, itemsData } from "../data/items.js";
 import { getOrCreateUser } from "../services/user.service.js";
-import { errorEmbed, successEmbed } from "../utils/embeds.js";
+import { errorCard, successCard, v2Flags } from "../utils/embeds.js";
 
 export const data = new SlashCommandBuilder()
   .setName("equip")
@@ -42,8 +41,8 @@ export async function execute(
 
   if (!item || (item.type !== "weapon" && item.type !== "shield")) {
     await interaction.reply({
-      embeds: [errorEmbed("Only weapons and shields can be equipped.")],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard("Only weapons and shields can be equipped.")],
+      flags: v2Flags(true),
     });
     return;
   }
@@ -52,8 +51,8 @@ export async function execute(
   const owned = user.items.find((i) => i.itemId === item.id);
   if (!owned || owned.quantity <= 0) {
     await interaction.reply({
-      embeds: [errorEmbed(`You don't own **${item.name}**.`)],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard(`You don't own **${item.name}**.`)],
+      flags: v2Flags(true),
     });
     return;
   }
@@ -66,11 +65,12 @@ export async function execute(
   await user.save();
 
   await interaction.reply({
-    embeds: [
-      successEmbed(
+    components: [
+      successCard(
         "🛡️ Gear Equipped!",
         `Equipped ${item.emoji} **${item.name}** in your **${item.type}** slot.`,
       ),
     ],
+    flags: v2Flags(),
   });
 }

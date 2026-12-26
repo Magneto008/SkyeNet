@@ -3,8 +3,6 @@ import {
   ButtonBuilder,
   ButtonStyle,
   type ChatInputCommandInteraction,
-  EmbedBuilder,
-  MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
 import { creaturesData } from "../data/creatures.js";
@@ -15,8 +13,12 @@ import {
   COLORS,
   RARITY_BADGE,
   capitalize,
-  errorEmbed,
+  card,
+  divider,
+  errorCard,
   progressBar,
+  text,
+  v2Flags,
 } from "../utils/embeds.js";
 
 const COOLDOWN_MS = 6_000;
@@ -31,12 +33,12 @@ export async function execute(
   const remaining = encounterCooldowns.remainingMs(interaction.user.id);
   if (remaining > 0) {
     await interaction.reply({
-      embeds: [
-        errorEmbed(
+      components: [
+        errorCard(
           `Wait **${(remaining / 1000).toFixed(1)}s** before another encounter.`,
         ),
       ],
-      flags: MessageFlags.Ephemeral,
+      flags: v2Flags(true),
     });
     return;
   }
@@ -44,17 +46,16 @@ export async function execute(
   const user = await getOrCreateUser(interaction.user.id);
   if (user.health <= 0) {
     await interaction.reply({
-      embeds: [
-        errorEmbed(
+      components: [
+        errorCard(
           "You're knocked out at **0 HP**! Use `/rest` or `/use` to heal first.",
         ),
       ],
-      flags: MessageFlags.Ephemeral,
+      flags: v2Flags(true),
     });
     return;
   }
 
-  // Only spawn creatures from maps the player has unlocked
   const unlockedMapIds = new Set(
     mapsData.filter((m) => user.level >= m.minLevel).map((m) => m.id),
   );
@@ -64,8 +65,8 @@ export async function execute(
   const creature = pool[Math.floor(Math.random() * pool.length)];
   if (!creature) {
     await interaction.reply({
-      embeds: [errorEmbed("No creatures available right now.")],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard("No creatures available right now.")],
+      flags: v2Flags(true),
     });
     return;
   }
@@ -90,20 +91,24 @@ export async function execute(
       .setStyle(ButtonStyle.Secondary),
   );
 
-  const embed = new EmbedBuilder()
-    .setColor(COLORS.warning)
-    .setTitle(
-      `${RARITY_BADGE[creature.rarity]} A wild ${creature.name} appeared!`,
+  const container = card(COLORS.warning)
+    .addTextDisplayComponents(
+      text(
+        `## ${RARITY_BADGE[creature.rarity]} A wild ${creature.name} appeared!\n${creature.emoji} *${creature.description}*`,
+      ),
     )
-    .setDescription(
-      [
-        `${creature.emoji} *${creature.description}*`,
-        "",
-        `**Tier:** ${capitalize(creature.rarity)}`,
-        `**Creature:** ❤️ ${creature.maxHealth} HP • ⚔️ ${creature.attack} ATK • 🛡️ ${creature.defense} DEF`,
-        `**Your HP:** ${progressBar(user.health, user.maxHealth)} \`${user.health}/${user.maxHealth}\``,
-      ].join("\n"),
-    );
+    .addSeparatorComponents(divider())
+    .addTextDisplayComponents(
+      text(
+        [
+          `**Tier:** ${capitalize(creature.rarity)}`,
+          `**Creature:** ❤️ ${creature.maxHealth} HP • ⚔️ ${creature.attack} ATK • 🛡️ ${creature.defense} DEF`,
+          `**Your HP:** ${progressBar(user.health, user.maxHealth)} \`${user.health}/${user.maxHealth}\``,
+        ].join("\n"),
+      ),
+    )
+    .addSeparatorComponents(divider())
+    .addActionRowComponents(row);
 
-  await interaction.reply({ embeds: [embed], components: [row] });
+  await interaction.reply({ components: [container], flags: v2Flags() });
 }

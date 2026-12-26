@@ -1,10 +1,16 @@
 import {
   type ChatInputCommandInteraction,
-  EmbedBuilder,
   SlashCommandBuilder,
 } from "discord.js";
 import User from "../models/user.js";
-import { COLORS, formatMora } from "../utils/embeds.js";
+import {
+  COLORS,
+  card,
+  divider,
+  formatMora,
+  text,
+  v2Flags,
+} from "../utils/embeds.js";
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 
@@ -18,7 +24,14 @@ export async function execute(
   const top = await User.find().sort({ wallet: -1 }).limit(10).lean();
 
   if (top.length === 0) {
-    await interaction.reply("No adventurers yet! Try `/explore` to begin.");
+    await interaction.reply({
+      components: [
+        card(COLORS.neutral).addTextDisplayComponents(
+          text("No adventurers yet! Try `/explore` to begin."),
+        ),
+      ],
+      flags: v2Flags(),
+    });
     return;
   }
 
@@ -27,11 +40,10 @@ export async function execute(
     return `${rank} <@${entry.userId}> — **${formatMora(entry.wallet)}** *(Lv.${entry.level})*`;
   });
 
-  const embed = new EmbedBuilder()
-    .setColor(COLORS.gold)
-    .setTitle("🏆 Pixel Grove Leaderboard")
-    .setDescription(lines.join("\n"))
-    .setTimestamp();
+  const container = card(COLORS.gold)
+    .addTextDisplayComponents(text("## 🏆 Pixel Grove Leaderboard"))
+    .addSeparatorComponents(divider())
+    .addTextDisplayComponents(text(lines.join("\n")));
 
-  await interaction.reply({ embeds: [embed] });
+  await interaction.reply({ components: [container], flags: v2Flags() });
 }

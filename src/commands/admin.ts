@@ -1,7 +1,6 @@
 import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
-  MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
 import { env } from "../config/env.js";
@@ -11,7 +10,12 @@ import {
   getOrCreateUser,
   removeItemFromUser,
 } from "../services/user.service.js";
-import { errorEmbed, formatMora, successEmbed } from "../utils/embeds.js";
+import {
+  errorCard,
+  formatMora,
+  successCard,
+  v2Flags,
+} from "../utils/embeds.js";
 
 export const data = new SlashCommandBuilder()
   .setName("admin")
@@ -92,8 +96,8 @@ export async function execute(
 ): Promise<void> {
   if (!env.DISCORD_OWNER_ID || interaction.user.id !== env.DISCORD_OWNER_ID) {
     await interaction.reply({
-      embeds: [errorEmbed("Only the bot owner can use `/admin`.")],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard("Only the bot owner can use `/admin`.")],
+      flags: v2Flags(true),
     });
     return;
   }
@@ -107,13 +111,13 @@ export async function execute(
     user.wallet += amount;
     await user.save();
     await interaction.reply({
-      embeds: [
-        successEmbed(
+      components: [
+        successCard(
           "Mora Added",
           `Added **${formatMora(amount)}** to <@${target.id}>.\nNew balance: **${formatMora(user.wallet)}**`,
         ),
       ],
-      flags: MessageFlags.Ephemeral,
+      flags: v2Flags(true),
     });
     return;
   }
@@ -122,13 +126,13 @@ export async function execute(
     user.health = user.maxHealth;
     await user.save();
     await interaction.reply({
-      embeds: [
-        successEmbed(
+      components: [
+        successCard(
           "User Healed",
           `<@${target.id}> restored to **${user.health}/${user.maxHealth} HP**.`,
         ),
       ],
-      flags: MessageFlags.Ephemeral,
+      flags: v2Flags(true),
     });
     return;
   }
@@ -138,8 +142,8 @@ export async function execute(
   const item = getItemById(itemId);
   if (!item) {
     await interaction.reply({
-      embeds: [errorEmbed("Item not found.")],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard("Item not found.")],
+      flags: v2Flags(true),
     });
     return;
   }
@@ -148,13 +152,13 @@ export async function execute(
     addItemToUser(user, item.id, quantity);
     await user.save();
     await interaction.reply({
-      embeds: [
-        successEmbed(
+      components: [
+        successCard(
           "Item Added",
           `Gave **${quantity}x ${item.emoji} ${item.name}** to <@${target.id}>.`,
         ),
       ],
-      flags: MessageFlags.Ephemeral,
+      flags: v2Flags(true),
     });
     return;
   }
@@ -162,20 +166,20 @@ export async function execute(
   if (sub === "removeitem") {
     if (!removeItemFromUser(user, item.id, quantity)) {
       await interaction.reply({
-        embeds: [errorEmbed("User doesn't have enough of that item.")],
-        flags: MessageFlags.Ephemeral,
+        components: [errorCard("User doesn't have enough of that item.")],
+        flags: v2Flags(true),
       });
       return;
     }
     await user.save();
     await interaction.reply({
-      embeds: [
-        successEmbed(
+      components: [
+        successCard(
           "Item Removed",
           `Removed **${quantity}x ${item.emoji} ${item.name}** from <@${target.id}>.`,
         ),
       ],
-      flags: MessageFlags.Ephemeral,
+      flags: v2Flags(true),
     });
   }
 }

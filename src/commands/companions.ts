@@ -1,8 +1,6 @@
 import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
-  EmbedBuilder,
-  MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
 import { creaturesData, getCreatureById } from "../data/creatures.js";
@@ -10,8 +8,12 @@ import { getOrCreateUser } from "../services/user.service.js";
 import {
   COLORS,
   RARITY_BADGE,
-  errorEmbed,
-  successEmbed,
+  card,
+  divider,
+  errorCard,
+  successCard,
+  text,
+  v2Flags,
 } from "../utils/embeds.js";
 
 export const data = new SlashCommandBuilder()
@@ -60,8 +62,8 @@ export async function execute(
     const creature = getCreatureById(equipId);
     if (!owned || !creature) {
       await interaction.reply({
-        embeds: [errorEmbed("You haven't befriended that creature yet!")],
-        flags: MessageFlags.Ephemeral,
+        components: [errorCard("You haven't befriended that creature yet!")],
+        flags: v2Flags(true),
       });
       return;
     }
@@ -70,20 +72,28 @@ export async function execute(
     await user.save();
 
     await interaction.reply({
-      embeds: [
-        successEmbed(
+      components: [
+        successCard(
           "🐾 Active Companion Set!",
           `${creature.emoji} **${creature.name}** is now following you!\nBonus: **${formatBonus(creature.id)}**`,
         ),
       ],
+      flags: v2Flags(),
     });
     return;
   }
 
   if (user.creatures.length === 0) {
-    await interaction.reply(
-      "You don't have any companions yet! Try `/encounter` and click **Befriend**.",
-    );
+    await interaction.reply({
+      components: [
+        card(COLORS.neutral).addTextDisplayComponents(
+          text(
+            "You don't have any companions yet! Try `/encounter` and click **Befriend**.",
+          ),
+        ),
+      ],
+      flags: v2Flags(),
+    });
     return;
   }
 
@@ -94,11 +104,18 @@ export async function execute(
     return `${RARITY_BADGE[c.rarity]} ${c.emoji} **${c.name}** x${entry.quantity}${active}\n└ Bonus: *${formatBonus(c.id)}*`;
   });
 
-  const embed = new EmbedBuilder()
-    .setColor(COLORS.purple)
-    .setTitle(`🐾 ${interaction.user.username}'s Companions`)
-    .setDescription(lines.join("\n"))
-    .setFooter({ text: "Use /companions equip:<name> to activate a bonus" });
+  const container = card(COLORS.purple)
+    .addTextDisplayComponents(
+      text(`## 🐾 ${interaction.user.username}'s Companions`),
+    )
+    .addSeparatorComponents(divider())
+    .addTextDisplayComponents(
+      text(
+        [...lines, "-# Use /companions equip:<name> to activate a bonus"].join(
+          "\n",
+        ),
+      ),
+    );
 
-  await interaction.reply({ embeds: [embed] });
+  await interaction.reply({ components: [container], flags: v2Flags() });
 }

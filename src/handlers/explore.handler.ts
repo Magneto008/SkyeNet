@@ -1,8 +1,4 @@
-import {
-  EmbedBuilder,
-  type MessageComponentInteraction,
-  MessageFlags,
-} from "discord.js";
+import type { MessageComponentInteraction } from "discord.js";
 import { getMapById } from "../data/maps.js";
 import { randomInt, rollMapLoot } from "../services/loot.service.js";
 import {
@@ -15,8 +11,12 @@ import {
   COLORS,
   RARITY_BADGE,
   capitalize,
-  errorEmbed,
+  card,
+  divider,
+  errorCard,
   formatMora,
+  text,
+  v2Flags,
 } from "../utils/embeds.js";
 import { isOwnerOfComponent } from "./router.js";
 
@@ -30,8 +30,8 @@ export async function handleExploreComponent(
   const [, mapId, ownerId] = interaction.customId.split(":");
   if (!isOwnerOfComponent(interaction, ownerId)) {
     await interaction.reply({
-      embeds: [errorEmbed("Those explore buttons belong to someone else.")],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard("Those explore buttons belong to someone else.")],
+      flags: v2Flags(true),
     });
     return;
   }
@@ -43,12 +43,12 @@ export async function handleExploreComponent(
   const remaining = exploreCooldowns.remainingMs(cooldownKey);
   if (remaining > 0) {
     await interaction.reply({
-      embeds: [
-        errorEmbed(
+      components: [
+        errorCard(
           `Catch your breath! Try **${map.name}** again in **${(remaining / 1000).toFixed(1)}s**.`,
         ),
       ],
-      flags: MessageFlags.Ephemeral,
+      flags: v2Flags(true),
     });
     return;
   }
@@ -56,24 +56,24 @@ export async function handleExploreComponent(
   const user = await getOrCreateUser(interaction.user.id);
   if (user.health <= 0) {
     await interaction.reply({
-      embeds: [
-        errorEmbed(
+      components: [
+        errorCard(
           "You're knocked out at **0 HP**! Use `/rest` or a healing potion with `/use` first.",
         ),
       ],
-      flags: MessageFlags.Ephemeral,
+      flags: v2Flags(true),
     });
     return;
   }
 
   if (user.level < map.minLevel) {
     await interaction.reply({
-      embeds: [
-        errorEmbed(
+      components: [
+        errorCard(
           `**${map.name}** requires **Level ${map.minLevel}** (you are Level ${user.level}).`,
         ),
       ],
-      flags: MessageFlags.Ephemeral,
+      flags: v2Flags(true),
     });
     return;
   }
@@ -93,20 +93,21 @@ export async function handleExploreComponent(
     user.health = Math.max(0, user.health - Math.round(user.maxHealth * 0.35));
     await user.save();
 
-    const failEmbed = new EmbedBuilder()
-      .setColor(COLORS.danger)
-      .setTitle(`💀 ${map.name} — Ambushed!`)
-      .setDescription(
-        [
-          `You barely escaped with your life!`,
-          `💸 Lost **${formatMora(moraLost)}**`,
-          `❤️ Health: **${user.health}/${user.maxHealth}**`,
-        ].join("\n"),
-      )
-      .setFooter({ text: `Wallet: ${formatMora(user.wallet)}` })
-      .setTimestamp();
+    const failCard = card(COLORS.danger)
+      .addTextDisplayComponents(text(`### 💀 ${map.name} — Ambushed!`))
+      .addSeparatorComponents(divider())
+      .addTextDisplayComponents(
+        text(
+          [
+            "You barely escaped with your life!",
+            `💸 Lost **${formatMora(moraLost)}**`,
+            `❤️ Health: **${user.health}/${user.maxHealth}**`,
+            `-# Wallet: ${formatMora(user.wallet)}`,
+          ].join("\n"),
+        ),
+      );
 
-    await interaction.editReply({ embeds: [failEmbed], components: [] });
+    await interaction.editReply({ components: [failCard] });
     return;
   }
 
@@ -139,18 +140,21 @@ export async function handleExploreComponent(
 
   if (xpResult.leveledUp) {
     lines.push(
-      `\n🎉 **Level Up!** You reached **Level ${xpResult.newLevel}**! (+15 Max HP, +2 ATK, +1 DEF & full heal)`,
+      `\n🎉 **Level Up!** Reached **Level ${xpResult.newLevel}**! (+15 Max HP, +2 ATK, +1 DEF & full heal)`,
     );
   }
 
-  const embed = new EmbedBuilder()
-    .setColor(xpResult.leveledUp ? COLORS.gold : COLORS.primary)
-    .setTitle(`${map.emoji} Explored ${map.name}`)
-    .setDescription(lines.join("\n"))
-    .setFooter({
-      text: `Level ${user.level} • ${user.experience}/${xpResult.expToNext} XP • ${formatMora(user.wallet)}`,
-    })
-    .setTimestamp();
+  const resultCard = card(xpResult.leveledUp ? COLORS.gold : COLORS.primary)
+    .addTextDisplayComponents(text(`### ${map.emoji} Explored ${map.name}`))
+    .addSeparatorComponents(divider())
+    .addTextDisplayComponents(
+      text(
+        [
+          ...lines,
+          `-# Level ${user.level} • ${user.experience}/${xpResult.expToNext} XP • ${formatMora(user.wallet)}`,
+        ].join("\n"),
+      ),
+    );
 
-  await interaction.editReply({ embeds: [embed], components: [] });
+  await interaction.editReply({ components: [resultCard] });
 }

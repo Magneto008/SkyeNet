@@ -1,11 +1,17 @@
 import {
   type ChatInputCommandInteraction,
-  EmbedBuilder,
   SlashCommandBuilder,
 } from "discord.js";
 import { getItemById } from "../data/items.js";
 import { getOrCreateUser } from "../services/user.service.js";
-import { COLORS, RARITY_BADGE } from "../utils/embeds.js";
+import {
+  COLORS,
+  RARITY_BADGE,
+  card,
+  divider,
+  text,
+  v2Flags,
+} from "../utils/embeds.js";
 
 export const data = new SlashCommandBuilder()
   .setName("inventory")
@@ -17,7 +23,14 @@ export async function execute(
   const user = await getOrCreateUser(interaction.user.id);
 
   if (user.items.length === 0) {
-    await interaction.reply("Your inventory is empty! Try `/explore` first.");
+    await interaction.reply({
+      components: [
+        card(COLORS.neutral).addTextDisplayComponents(
+          text("Your inventory is empty! Try `/explore` first."),
+        ),
+      ],
+      flags: v2Flags(),
+    });
     return;
   }
 
@@ -31,11 +44,14 @@ export async function execute(
     return `${RARITY_BADGE[item.rarity]} ${item.emoji} **${item.name}** x${entry.quantity}${equippedTag}`;
   });
 
-  const embed = new EmbedBuilder()
-    .setColor(COLORS.primary)
-    .setTitle(`🎒 ${interaction.user.username}'s Inventory`)
-    .setDescription(lines.join("\n"))
-    .setFooter({ text: `${user.items.length} unique item(s)` });
+  const container = card(COLORS.primary)
+    .addTextDisplayComponents(
+      text(`## 🎒 ${interaction.user.username}'s Inventory`),
+    )
+    .addSeparatorComponents(divider())
+    .addTextDisplayComponents(
+      text([...lines, `-# ${user.items.length} unique item(s)`].join("\n")),
+    );
 
-  await interaction.reply({ embeds: [embed] });
+  await interaction.reply({ components: [container], flags: v2Flags() });
 }

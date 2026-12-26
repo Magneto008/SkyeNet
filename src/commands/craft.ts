@@ -1,13 +1,19 @@
 import {
   ActionRowBuilder,
   type ChatInputCommandInteraction,
-  EmbedBuilder,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
 } from "discord.js";
 import { getItemById } from "../data/items.js";
 import { craftingRecipes } from "../data/recipes.js";
-import { COLORS, formatMora } from "../utils/embeds.js";
+import {
+  COLORS,
+  card,
+  divider,
+  formatMora,
+  text,
+  v2Flags,
+} from "../utils/embeds.js";
 
 export const data = new SlashCommandBuilder()
   .setName("craft")
@@ -31,19 +37,19 @@ export async function execute(
       }),
     );
 
-  const row = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-    select,
-  );
-
   const lines = craftingRecipes.map((r) => {
     const out = getItemById(r.outputItemId);
     return `${out?.emoji ?? "📦"} **${out?.name ?? r.id}** — ${formatMora(r.moraCost)}`;
   });
 
-  const embed = new EmbedBuilder()
-    .setColor(COLORS.purple)
-    .setTitle("⚒️ Crafting Bench")
-    .setDescription(lines.join("\n"));
+  const container = card(COLORS.purple)
+    .addTextDisplayComponents(text("## ⚒️ Crafting Bench"))
+    .addSeparatorComponents(divider())
+    .addTextDisplayComponents(text(lines.join("\n")))
+    .addSeparatorComponents(divider())
+    .addActionRowComponents(
+      new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(select),
+    );
 
-  await interaction.reply({ embeds: [embed], components: [row] });
+  await interaction.reply({ components: [container], flags: v2Flags() });
 }

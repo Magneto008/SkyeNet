@@ -1,7 +1,6 @@
 import {
   type AutocompleteInteraction,
   type ChatInputCommandInteraction,
-  MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
 import { getItemById, itemsData } from "../data/items.js";
@@ -9,7 +8,12 @@ import {
   getOrCreateUser,
   removeItemFromUser,
 } from "../services/user.service.js";
-import { errorEmbed, formatDuration, successEmbed } from "../utils/embeds.js";
+import {
+  errorCard,
+  formatDuration,
+  successCard,
+  v2Flags,
+} from "../utils/embeds.js";
 
 export const data = new SlashCommandBuilder()
   .setName("use")
@@ -43,8 +47,8 @@ export async function execute(
 
   if (!item || item.type !== "consumable") {
     await interaction.reply({
-      embeds: [errorEmbed("That item is not a consumable.")],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard("That item is not a consumable.")],
+      flags: v2Flags(true),
     });
     return;
   }
@@ -52,8 +56,8 @@ export async function execute(
   const user = await getOrCreateUser(interaction.user.id);
   if (!removeItemFromUser(user, item.id, 1)) {
     await interaction.reply({
-      embeds: [errorEmbed(`You don't have any **${item.name}**.`)],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard(`You don't have any **${item.name}**.`)],
+      flags: v2Flags(true),
     });
     return;
   }
@@ -71,6 +75,7 @@ export async function execute(
   await user.save();
 
   await interaction.reply({
-    embeds: [successEmbed(`${item.emoji} Used ${item.name}`, message)],
+    components: [successCard(`${item.emoji} Used ${item.name}`, message)],
+    flags: v2Flags(),
   });
 }

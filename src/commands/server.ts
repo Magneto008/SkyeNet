@@ -1,9 +1,10 @@
 import {
   type ChatInputCommandInteraction,
-  EmbedBuilder,
+  SectionBuilder,
   SlashCommandBuilder,
+  ThumbnailBuilder,
 } from "discord.js";
-import { COLORS } from "../utils/embeds.js";
+import { COLORS, card, text, v2Flags } from "../utils/embeds.js";
 
 export const data = new SlashCommandBuilder()
   .setName("server")
@@ -18,18 +19,26 @@ export async function execute(
     return;
   }
 
-  const embed = new EmbedBuilder()
-    .setColor(COLORS.primary)
-    .setTitle(guild.name)
-    .setThumbnail(guild.iconURL())
-    .addFields(
-      { name: "👥 Members", value: `${guild.memberCount}`, inline: true },
-      {
-        name: "📅 Created",
-        value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:R>`,
-        inline: true,
-      },
-    );
+  const container = card(COLORS.primary);
+  const icon = guild.iconURL();
 
-  await interaction.reply({ embeds: [embed] });
+  if (icon) {
+    container.addSectionComponents(
+      new SectionBuilder()
+        .addTextDisplayComponents(
+          text(
+            `## ${guild.name}\n👥 **Members:** ${guild.memberCount}\n📅 **Created:** <t:${Math.floor(guild.createdTimestamp / 1000)}:R>`,
+          ),
+        )
+        .setThumbnailAccessory(new ThumbnailBuilder({ media: { url: icon } })),
+    );
+  } else {
+    container.addTextDisplayComponents(
+      text(
+        `## ${guild.name}\n👥 **Members:** ${guild.memberCount}\n📅 **Created:** <t:${Math.floor(guild.createdTimestamp / 1000)}:R>`,
+      ),
+    );
+  }
+
+  await interaction.reply({ components: [container], flags: v2Flags() });
 }

@@ -18,6 +18,7 @@ import {
 import mongoose from "mongoose";
 import { env } from "./config/env.js";
 import { routeComponent } from "./handlers/router.js";
+import { errorCard, v2Flags } from "./utils/embeds.js";
 
 export interface SlashCommand {
   data: Omit<SlashCommandBuilder, "addSubcommand" | "addSubcommandGroup">;
@@ -106,11 +107,16 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
   } catch (error) {
     console.error("[InteractionError]", error);
     if (interaction.isChatInputCommand()) {
-      const content = "❌ Something went wrong while running this command.";
+      const payload = {
+        components: [
+          errorCard("Something went wrong while running this command."),
+        ],
+        flags: v2Flags(true),
+      };
       if (interaction.replied || interaction.deferred) {
-        await interaction.followUp({ content, flags: MessageFlags.Ephemeral });
+        await interaction.followUp(payload);
       } else {
-        await interaction.reply({ content, flags: MessageFlags.Ephemeral });
+        await interaction.reply(payload);
       }
     }
   }

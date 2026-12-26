@@ -1,4 +1,5 @@
-import { type MessageComponentInteraction, MessageFlags } from "discord.js";
+import type { MessageComponentInteraction } from "discord.js";
+import { errorCard, v2Flags } from "../utils/embeds.js";
 import { handleCraftComponent } from "./craft.handler.js";
 import { handleEncounterComponent } from "./encounter.handler.js";
 import { handleExploreComponent } from "./explore.handler.js";
@@ -29,8 +30,10 @@ export async function routeComponent(
     console.error(`[ComponentError] ${interaction.customId}:`, error);
     if (!interaction.replied && !interaction.deferred) {
       await interaction.reply({
-        content: "❌ Something went wrong handling that interaction.",
-        flags: MessageFlags.Ephemeral,
+        components: [
+          errorCard("Something went wrong handling that interaction."),
+        ],
+        flags: v2Flags(true),
       });
     }
   }

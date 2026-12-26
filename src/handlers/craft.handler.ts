@@ -2,9 +2,7 @@ import {
   ActionRowBuilder,
   ButtonBuilder,
   ButtonStyle,
-  EmbedBuilder,
   type MessageComponentInteraction,
-  MessageFlags,
 } from "discord.js";
 import { getItemById } from "../data/items.js";
 import { getRecipeById } from "../data/recipes.js";
@@ -15,9 +13,13 @@ import {
 } from "../services/user.service.js";
 import {
   COLORS,
-  errorEmbed,
+  card,
+  divider,
+  errorCard,
   formatMora,
-  successEmbed,
+  successCard,
+  text,
+  v2Flags,
 } from "../utils/embeds.js";
 import { isOwnerOfComponent } from "./router.js";
 
@@ -30,21 +32,17 @@ export async function handleCraftComponent(
 
   if (!isOwnerOfComponent(interaction, ownerId)) {
     await interaction.reply({
-      embeds: [errorEmbed("That crafting bench belongs to someone else.")],
-      flags: MessageFlags.Ephemeral,
+      components: [errorCard("That crafting bench belongs to someone else.")],
+      flags: v2Flags(true),
     });
     return;
   }
 
   if (action === "cancel") {
-    await interaction.update({
-      embeds: [
-        new EmbedBuilder()
-          .setColor(COLORS.neutral)
-          .setDescription("Crafting cancelled."),
-      ],
-      components: [],
-    });
+    const cancelled = card(COLORS.neutral).addTextDisplayComponents(
+      text("Crafting cancelled."),
+    );
+    await interaction.update({ components: [cancelled] });
     return;
   }
 
@@ -88,19 +86,20 @@ export async function handleCraftComponent(
         .setStyle(ButtonStyle.Secondary),
     );
 
-    const embed = new EmbedBuilder()
-      .setColor(canCraft ? COLORS.purple : COLORS.danger)
-      .setTitle(`⚒️ Craft ${output?.emoji ?? ""} ${output?.name ?? recipe.id}`)
-      .setDescription(
-        [
-          output?.description ?? "",
-          "",
-          "**Required Ingredients**",
-          ...ingredientLines,
-        ].join("\n"),
-      );
+    const container = card(canCraft ? COLORS.purple : COLORS.danger)
+      .addTextDisplayComponents(
+        text(
+          `## ⚒️ Craft ${output?.emoji ?? ""} ${output?.name ?? recipe.id}\n*${output?.description ?? ""}*`,
+        ),
+      )
+      .addSeparatorComponents(divider())
+      .addTextDisplayComponents(
+        text(`**Required Ingredients**\n${ingredientLines.join("\n")}`),
+      )
+      .addSeparatorComponents(divider())
+      .addActionRowComponents(row);
 
-    await interaction.update({ embeds: [embed], components: [row] });
+    await interaction.update({ components: [container] });
     return;
   }
 
@@ -120,8 +119,7 @@ export async function handleCraftComponent(
 
     if (!hasAll) {
       await interaction.update({
-        embeds: [errorEmbed("You no longer have all required ingredients.")],
-        components: [],
+        components: [errorCard("You no longer have all required ingredients.")],
       });
       return;
     }
@@ -135,13 +133,12 @@ export async function handleCraftComponent(
 
     const output = getItemById(recipe.outputItemId);
     await interaction.update({
-      embeds: [
-        successEmbed(
+      components: [
+        successCard(
           "✨ Item Crafted!",
           `You crafted ${output?.emoji ?? ""} **${output?.name ?? recipe.outputItemId}** x${recipe.outputQuantity}!\nRemaining wallet: **${formatMora(user.wallet)}**`,
         ),
       ],
-      components: [],
     });
   }
 }
