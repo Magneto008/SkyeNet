@@ -2,25 +2,23 @@ import {
   type ChatInputCommandInteraction,
   SlashCommandBuilder,
 } from "discord.js";
-import { rotateVendorStock, vendor } from "../data/vendor.js";
-import { renderVendorView } from "../handlers/vendorHelpers.js";
+import { buildVendorPayload } from "../handlers/vendor.handler.js";
+import { getOrCreateUser } from "../services/user.service.js";
+import { getVendor } from "../services/vendor.service.js";
 
-export default {
-  data: new SlashCommandBuilder()
-    .setName("vendor")
-    .setDescription("Check the vendor for items you can buy with Mora!"),
+export const data = new SlashCommandBuilder()
+  .setName("vendor")
+  .setDescription("Browse the wandering vendor's hourly rotating stock.");
 
-  async execute(interaction: ChatInputCommandInteraction) {
-    await interaction.deferReply({});
+export async function execute(
+  interaction: ChatInputCommandInteraction,
+): Promise<void> {
+  const [vendor, user] = await Promise.all([
+    getVendor(),
+    getOrCreateUser(interaction.user.id),
+  ]);
 
-    // Initialize stock if empty
-    if (!vendor.stock.length) rotateVendorStock();
-
-    // Render initial embed
-    const { embed, rows } = renderVendorView(interaction.user.id);
-    await interaction.editReply({
-      embeds: [embed],
-      components: rows,
-    });
-  },
-};
+  await interaction.reply(
+    buildVendorPayload(vendor, interaction.user.id, user.wallet),
+  );
+}

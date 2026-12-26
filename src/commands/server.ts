@@ -1,14 +1,35 @@
-import { type CommandInteraction, SlashCommandBuilder } from "discord.js";
+import {
+  type ChatInputCommandInteraction,
+  EmbedBuilder,
+  SlashCommandBuilder,
+} from "discord.js";
+import { COLORS } from "../utils/embeds.js";
 
-export default {
-  data: new SlashCommandBuilder()
-    .setName("server")
-    .setDescription("Provides information about the server."),
+export const data = new SlashCommandBuilder()
+  .setName("server")
+  .setDescription("Display server info.");
 
-  async execute(interaction: CommandInteraction) {
-    // interaction.guild is the object representing the Guild in which the command was run
-    await interaction.reply(
-      `This server is ${interaction.guild?.name} and has ${interaction.guild?.memberCount} members.`,
+export async function execute(
+  interaction: ChatInputCommandInteraction,
+): Promise<void> {
+  const guild = interaction.guild;
+  if (!guild) {
+    await interaction.reply("This command can only be used inside a server.");
+    return;
+  }
+
+  const embed = new EmbedBuilder()
+    .setColor(COLORS.primary)
+    .setTitle(guild.name)
+    .setThumbnail(guild.iconURL())
+    .addFields(
+      { name: "👥 Members", value: `${guild.memberCount}`, inline: true },
+      {
+        name: "📅 Created",
+        value: `<t:${Math.floor(guild.createdTimestamp / 1000)}:R>`,
+        inline: true,
+      },
     );
-  },
-};
+
+  await interaction.reply({ embeds: [embed] });
+}

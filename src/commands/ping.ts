@@ -1,11 +1,15 @@
-import { type CommandInteraction, SlashCommandBuilder } from "discord.js";
+import {
+  type ChatInputCommandInteraction,
+  SlashCommandBuilder,
+} from "discord.js";
 
-export default {
-  data: new SlashCommandBuilder()
-    .setName("ping")
-    .setDescription("Replies with Pong!"),
+export const data = new SlashCommandBuilder()
+  .setName("ping")
+  .setDescription("Check the bot's latency.");
 
-  async execute(interaction: CommandInteraction) {
-    await interaction.reply("Pong!");
-  },
-};
+export async function execute(
+  interaction: ChatInputCommandInteraction,
+): Promise<void> {
+  const ws = interaction.client.ws.ping;
+  await interaction.reply(`🏓 Pong! Latency: **${ws}ms**`);
+}

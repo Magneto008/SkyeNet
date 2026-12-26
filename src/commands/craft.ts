@@ -4,69 +4,46 @@ import {
   EmbedBuilder,
   SlashCommandBuilder,
   StringSelectMenuBuilder,
-  StringSelectMenuOptionBuilder,
 } from "discord.js";
-import { craftingRecipes } from "../data/craftingRecepies.js";
-import { itemsData } from "../data/items.js";
+import { getItemById } from "../data/items.js";
+import { craftingRecipes } from "../data/recipes.js";
+import { COLORS, formatMora } from "../utils/embeds.js";
 
 export const data = new SlashCommandBuilder()
   .setName("craft")
-  .setDescription("Craft an item using your ingredients");
+  .setDescription("Open the crafting bench to forge gear and charms.");
 
-export async function execute(interaction: ChatInputCommandInteraction) {
-  try {
-    // --- Build recipe options dynamically ---
-    const options = craftingRecipes.map((recipe) => {
-      const item = itemsData.find((i) => i.id === recipe.id);
-      const label = item ? `${item.name}` : recipe.id;
-
-      return new StringSelectMenuOptionBuilder()
-        .setLabel(label)
-        .setValue(recipe.id)
-        .setDescription(`Craft ${item?.name ?? recipe.id}`);
-    });
-
-    // --- Create the select menu ---
-    const selectMenu = new StringSelectMenuBuilder()
-      .setCustomId("select_craft_recipe")
-      .setPlaceholder("🧰 Choose an item to craft")
-      .addOptions(options);
-
-    const row = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
-      selectMenu,
+export async function execute(
+  interaction: ChatInputCommandInteraction,
+): Promise<void> {
+  const select = new StringSelectMenuBuilder()
+    .setCustomId(`craft:select:${interaction.user.id}`)
+    .setPlaceholder("Choose a recipe to inspect...")
+    .addOptions(
+      craftingRecipes.map((recipe) => {
+        const output = getItemById(recipe.outputItemId);
+        return {
+          label: output?.name ?? recipe.id,
+          description: `Fee: ${recipe.moraCost} Mora`,
+          value: recipe.id,
+          emoji: output?.emoji ?? "⚒️",
+        };
+      }),
     );
 
-    // --- Replace with your bot’s custom emoji ID ---
-    const emojiId = "1427069858495070208"; // <-- your actual emoji ID here
-    const emojiUrl = `https://cdn.discordapp.com/emojis/${emojiId}.webp?size=96&quality=lossless`;
+  const row = new ActionRowBuilder<StringSelectMenuBuilder>().addComponents(
+    select,
+  );
 
-    // --- Create the embed ---
-    const craftEmbed = new EmbedBuilder()
-      .setTitle("⚒️ Crafting Station")
-      .setDescription(
-        "Welcome to the **Crafting Station**!\n\nSelect a recipe from the menu below to see what ingredients are required.\nOnce you select, I’ll show you the materials you need to craft it.",
-      )
-      .setColor("Blue")
-      .setThumbnail(emojiUrl)
-      .setFooter({
-        text: "Tip: Crafted items can be used in battles or traded with others!",
-      });
+  const lines = craftingRecipes.map((r) => {
+    const out = getItemById(r.outputItemId);
+    return `${out?.emoji ?? "📦"} **${out?.name ?? r.id}** — ${formatMora(r.moraCost)}`;
+  });
 
-    // --- Send the embed and menu ---
-    await interaction.reply({
-      embeds: [craftEmbed],
-      components: [row],
-    });
-  } catch (error) {
-    console.error("Craft command error:", error);
-    if (interaction.deferred || interaction.replied) {
-      await interaction.editReply(
-        "❌ Something went wrong while opening the crafting menu.",
-      );
-    } else {
-      await interaction.reply(
-        "❌ Something went wrong while opening the crafting menu.",
-      );
-    }
-  }
+  const embed = new EmbedBuilder()
+    .setColor(COLORS.purple)
+    .setTitle("⚒️ Crafting Bench")
+    .setDescription(lines.join("\n"));
+
+  await interaction.reply({ embeds: [embed], components: [row] });
 }

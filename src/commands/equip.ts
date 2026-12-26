@@ -4,75 +4,73 @@ import {
   MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
-import { getItemById } from "../helpers/items.js";
-import User from "../models/user.js";
-import { equipItem } from "../services/equipment.service.js";
+import { getItemById, itemsData } from "../data/items.js";
+import { getOrCreateUser } from "../services/user.service.js";
+import { errorEmbed, successEmbed } from "../utils/embeds.js";
 
-export default {
-  data: new SlashCommandBuilder()
-    .setName("equip")
-    .setDescription("Equip a weapon or shield from your inventory")
-    .addStringOption((option) =>
-      option
-        .setName("item")
-        .setDescription("Weapon or shield to equip")
-        .setRequired(true)
-        .setAutocomplete(true),
-    ),
+export const data = new SlashCommandBuilder()
+  .setName("equip")
+  .setDescription("Equip a weapon or shield from your inventory.")
+  .addStringOption((opt) =>
+    opt
+      .setName("item")
+      .setDescription("Weapon or shield to equip")
+      .setRequired(true)
+      .setAutocomplete(true),
+  );
 
-  async autocomplete(interaction: AutocompleteInteraction) {
-    const user = await User.findOne({ userId: interaction.user.id });
-    if (!user) {
-      await interaction.respond([]);
-      return;
-    }
+export async function autocomplete(
+  interaction: AutocompleteInteraction,
+): Promise<void> {
+  const query = interaction.options.getFocused().toLowerCase();
+  const options = itemsData
+    .filter(
+      (i) =>
+        (i.type === "weapon" || i.type === "shield") &&
+        i.name.toLowerCase().includes(query),
+    )
+    .slice(0, 25)
+    .map((i) => ({ name: `${i.emoji} ${i.name}`, value: i.id }));
+  await interaction.respond(options);
+}
 
-    const focused = interaction.options.getFocused().toLowerCase();
+export async function execute(
+  interaction: ChatInputCommandInteraction,
+): Promise<void> {
+  const itemId = interaction.options.getString("item", true);
+  const item = getItemById(itemId);
 
-    const choices = user.items
-      .filter((inv) => inv.quantity > 0)
-      .map((inv) => getItemById(inv.itemId))
-      .filter(
-        (item): item is NonNullable<typeof item> =>
-          !!item && (item.type === "weapon" || item.type === "shield"),
-      )
-      .map((item) => ({ name: item.name, value: item.id }))
-      .filter(
-        (choice) =>
-          choice.name.toLowerCase().includes(focused) ||
-          choice.value.toLowerCase().includes(focused),
-      )
-      .slice(0, 25);
+  if (!item || (item.type !== "weapon" && item.type !== "shield")) {
+    await interaction.reply({
+      embeds: [errorEmbed("Only weapons and shields can be equipped.")],
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
 
-    await interaction.respond(choices);
-  },
+  const user = await getOrCreateUser(interaction.user.id);
+  const owned = user.items.find((i) => i.itemId === item.id);
+  if (!owned || owned.quantity <= 0) {
+    await interaction.reply({
+      embeds: [errorEmbed(`You don't own **${item.name}**.`)],
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
 
-  async execute(interaction: ChatInputCommandInteraction) {
-    const itemId = interaction.options.getString("item", true).toLowerCase();
+  if (item.type === "weapon") {
+    user.equipment.weapon = item.id;
+  } else {
+    user.equipment.shield = item.id;
+  }
+  await user.save();
 
-    try {
-      const equipment = await equipItem(interaction.user.id, itemId);
-      const equippedItem = getItemById(itemId);
-      const weapon = equipment.weapon
-        ? getItemById(equipment.weapon)
-        : undefined;
-      const shield = equipment.shield
-        ? getItemById(equipment.shield)
-        : undefined;
-
-      await interaction.reply(
-        `Fine. You are now using **${equippedItem?.name ?? itemId}**.\n` +
-          `Weapon: **${weapon?.name ?? "None"}**\n` +
-          `Shield: **${shield?.name ?? "None"}**`,
-      );
-    } catch (error) {
-      const message =
-        error instanceof Error ? error.message : "Failed to equip this item.";
-
-      await interaction.reply({
-        content: `Cannot equip that. ${message}`,
-        flags: MessageFlags.Ephemeral,
-      });
-    }
-  },
-};
+  await interaction.reply({
+    embeds: [
+      successEmbed(
+        "🛡️ Gear Equipped!",
+        `Equipped ${item.emoji} **${item.name}** in your **${item.type}** slot.`,
+      ),
+    ],
+  });
+}

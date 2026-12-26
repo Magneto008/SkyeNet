@@ -1,70 +1,64 @@
 import {
-  AttachmentBuilder,
-  type CommandInteraction,
-  EmbedBuilder,
+  type ChatInputCommandInteraction,
   MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
-import User from "../models/user.js"; // points to src/models/user.js
+import { getOrCreateUser } from "../services/user.service.js";
+import {
+  errorEmbed,
+  formatDuration,
+  formatMora,
+  successEmbed,
+} from "../utils/embeds.js";
 
-export default {
-  data: new SlashCommandBuilder()
-    .setName("daily")
-    .setDescription("Claim your daily Mora!"),
+const DAY_MS = 24 * 60 * 60 * 1000;
+const STREAK_RESET_MS = 48 * 60 * 60 * 1000;
 
-  async execute(interaction: CommandInteraction) {
-    if (!interaction.inGuild()) {
-      await interaction.reply({
-        content: "This command can only be used in a server.",
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
+export const data = new SlashCommandBuilder()
+  .setName("daily")
+  .setDescription("Claim your daily Mora reward (with streak bonus!).");
 
-    const userId = interaction.user.id;
-    const dailyAmount = 1000;
-    const cooldown = 24 * 60 * 60 * 1000;
+export async function execute(
+  interaction: ChatInputCommandInteraction,
+): Promise<void> {
+  const user = await getOrCreateUser(interaction.user.id);
+  const now = Date.now();
+  const last = user.lastDaily?.getTime() ?? 0;
+  const elapsed = now - last;
 
-    let user = await User.findOne({ userId });
-    if (!user) user = await User.create({ userId, wallet: 0, lastDaily: null });
+  if (last > 0 && elapsed < DAY_MS) {
+    await interaction.reply({
+      embeds: [
+        errorEmbed(
+          `Already claimed! Come back in **${formatDuration(DAY_MS - elapsed)}**.`,
+        ),
+      ],
+      flags: MessageFlags.Ephemeral,
+    });
+    return;
+  }
 
-    const now = new Date();
-    if (user.lastDaily && now.getTime() - user.lastDaily.getTime() < cooldown) {
-      const nextClaim = new Date(user.lastDaily.getTime() + cooldown);
-      const remaining = Math.floor(
-        (nextClaim.getTime() - now.getTime()) / 1000,
-      );
-      const hours = Math.floor(remaining / 3600);
-      const minutes = Math.floor((remaining % 3600) / 60);
-      const seconds = remaining % 60;
+  user.dailyStreak =
+    last > 0 && elapsed <= STREAK_RESET_MS ? user.dailyStreak + 1 : 1;
 
-      await interaction.reply({
-        content: `⏰ You’ve already claimed your daily! Next claim in ${hours}h ${minutes}m ${seconds}s.`,
-        flags: MessageFlags.Ephemeral,
-      });
-      return;
-    }
+  const baseReward = 250;
+  const streakBonus = Math.min(500, (user.dailyStreak - 1) * 50);
+  const totalReward = baseReward + streakBonus;
 
-    // Give Mora
-    user.wallet += dailyAmount;
-    user.lastDaily = now;
-    await user.save();
+  user.wallet += totalReward;
+  user.lastDaily = new Date(now);
+  await user.save();
 
-    // Embed with local image
-    const attachment = new AttachmentBuilder("./src/images/morachest.png");
-    const embed = new EmbedBuilder()
-      .setColor(0xffd700)
-      .setTitle("Daily Mora Claimed!")
-      .setDescription(
-        `You received **◇${dailyAmount.toLocaleString()} Mora** today!`,
-      )
-      .setThumbnail("attachment://morachest.png")
-      .setFooter({
-        text: `Requested by ${interaction.user.username}`,
-        iconURL: interaction.user.displayAvatarURL(),
-      })
-      .setTimestamp();
-
-    await interaction.reply({ embeds: [embed], files: [attachment] });
-  },
-};
+  await interaction.reply({
+    embeds: [
+      successEmbed(
+        "🎁 Daily Reward Claimed!",
+        [
+          `Received **${formatMora(totalReward)}** (${formatMora(baseReward)} + ${formatMora(streakBonus)} streak bonus)`,
+          `🔥 Streak: **${user.dailyStreak} day${user.dailyStreak === 1 ? "" : "s"}**`,
+          `💰 Wallet: **${formatMora(user.wallet)}**`,
+        ].join("\n"),
+      ),
+    ],
+  });
+}

@@ -1,106 +1,59 @@
-import type { GameItem, ShieldItem, WeaponItem } from "../data/items.js";
-import { getItemById } from "../helpers/items.js";
-import User, { type UserDocument } from "../models/user.js";
+import { getCreatureById } from "../data/creatures.js";
+import { getItemById } from "../data/items.js";
+import type { UserDocument } from "../models/user.js";
 
-export type EquipmentSlot = "weapon" | "shield";
-
-export interface EquipmentState {
-  weapon: string | null;
-  shield: string | null;
-}
-
-export interface EquippedStats {
+export interface TotalStats {
   attack: number;
   defense: number;
   luck: number;
+  critChance: number;
   blockChance: number;
+  moraPercent: number;
+  weaponName: string;
+  shieldName: string;
+  companionName: string;
 }
 
-export const rarityMultiplier: Record<GameItem["rarity"], number> = {
-  common: 1,
-  uncommon: 1.2,
-  rare: 1.5,
-  epic: 2,
-  legendary: 3,
-};
+export function getTotalStats(user: UserDocument): TotalStats {
+  const weaponItem = user.equipment.weapon
+    ? getItemById(user.equipment.weapon)
+    : undefined;
+  const shieldItem = user.equipment.shield
+    ? getItemById(user.equipment.shield)
+    : undefined;
+  const companion = user.activeCompanion
+    ? getCreatureById(user.activeCompanion)
+    : undefined;
 
-export async function equipItem(
-  userId: string,
-  itemId: string,
-): Promise<EquipmentState> {
-  const item = getItemById(itemId);
-  if (!item) {
-    throw new Error("Item not found.");
-  }
+  const weapon = weaponItem?.type === "weapon" ? weaponItem : undefined;
+  const shield = shieldItem?.type === "shield" ? shieldItem : undefined;
 
-  if (item.type !== "weapon" && item.type !== "shield") {
-    throw new Error("Only weapons and shields can be equipped.");
-  }
+  const luckBuff = user.isBuffActive?.("luck") ? 10 : 0;
+  const luck = user.baseLuck + (companion?.companionBonus.luck ?? 0) + luckBuff;
 
-  const user = await User.findOne({ userId });
-  if (!user) {
-    throw new Error("User profile not found.");
-  }
+  const attack =
+    user.baseAttack +
+    (weapon?.attack ?? 0) +
+    (companion?.companionBonus.attack ?? 0);
 
-  const inventoryItem = user.items.find((inv) => inv.itemId === itemId);
-  if (!inventoryItem || inventoryItem.quantity <= 0) {
-    throw new Error("Item is not in your inventory.");
-  }
+  const defense =
+    user.baseDefense +
+    (shield?.defense ?? 0) +
+    (companion?.companionBonus.defense ?? 0);
 
-  const slot: EquipmentSlot = item.type === "weapon" ? "weapon" : "shield";
-  user.equipment[slot] = item.id;
-  await user.save();
-
-  return {
-    weapon: user.equipment.weapon,
-    shield: user.equipment.shield,
-  };
-}
-
-export async function unequipItem(
-  userId: string,
-  slot: EquipmentSlot,
-): Promise<EquipmentState> {
-  const user = await User.findOne({ userId });
-  if (!user) {
-    throw new Error("User profile not found.");
-  }
-
-  user.equipment[slot] = null;
-  await user.save();
-
-  return {
-    weapon: user.equipment.weapon,
-    shield: user.equipment.shield,
-  };
-}
-
-function scaledStat(base: number, rarity: GameItem["rarity"]): number {
-  return Math.round(base * rarityMultiplier[rarity]);
-}
-
-export function getEquippedStats(user: UserDocument): EquippedStats {
-  const weaponId = user.equipment?.weapon ?? null;
-  const shieldId = user.equipment?.shield ?? null;
-
-  const weaponItem = weaponId ? getItemById(weaponId) : undefined;
-  const shieldItem = shieldId ? getItemById(shieldId) : undefined;
-
-  const weapon =
-    weaponItem?.type === "weapon" ? (weaponItem as WeaponItem) : null;
-  const shield =
-    shieldItem?.type === "shield" ? (shieldItem as ShieldItem) : null;
-
-  const attackBase = weapon?.stats.damage ?? 0; // map damage -> attack internally
-  const defenseBase = shield?.stats.defense ?? 0;
-
-  const attack = weapon ? scaledStat(attackBase, weapon.rarity) : 0;
-  const defense = shield ? scaledStat(defenseBase, shield.rarity) : 0;
+  const critChance = Math.min(75, 5 + (weapon?.critBonus ?? 0) + luck * 1.2);
+  const blockChance = Math.min(60, shield?.blockChance ?? 0);
+  const moraPercent = companion?.companionBonus.moraPercent ?? 0;
 
   return {
     attack,
     defense,
-    luck: 0, // hook for future equipment luck bonuses
-    blockChance: shield?.stats.blockChance ?? 0,
+    luck,
+    critChance,
+    blockChance,
+    moraPercent,
+    weaponName: weapon ? `${weapon.emoji} ${weapon.name}` : "None",
+    shieldName: shield ? `${shield.emoji} ${shield.name}` : "None",
+    companionName: companion ? `${companion.emoji} ${companion.name}` : "None",
   };
 }

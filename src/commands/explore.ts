@@ -7,52 +7,46 @@ import {
   SlashCommandBuilder,
 } from "discord.js";
 import { mapsData } from "../data/maps.js";
+import { getOrCreateUser } from "../services/user.service.js";
+import { COLORS, formatMora } from "../utils/embeds.js";
 
-export default {
-  data: new SlashCommandBuilder()
-    .setName("explore")
-    .setDescription("Venture into the unknown… if you dare."),
+export const data = new SlashCommandBuilder()
+  .setName("explore")
+  .setDescription("Choose a map to explore for Mora, XP, and loot.");
 
-  async execute(interaction: ChatInputCommandInteraction) {
-    const embed = new EmbedBuilder()
-      .setColor(0x00ffff)
-      .setTitle("🌲 The Grove Awaits")
-      .setDescription(
-        [
-          "I am **Skye**, guardian of these lands.",
-          "",
-          "Each path offers **reward**, **risk**, and a chance to make poor life choices.",
-          "Choose carefully — I do *not* intervene.",
-        ].join("\n"),
-      )
-      .setFooter({
-        text: "Some explorers return wealthy. Others return as legends. Brief legends.",
-      });
+export async function execute(
+  interaction: ChatInputCommandInteraction,
+): Promise<void> {
+  const user = await getOrCreateUser(interaction.user.id);
 
-    const rows: ActionRowBuilder<ButtonBuilder>[] = [];
-    let currentRow = new ActionRowBuilder<ButtonBuilder>();
+  const lines = mapsData.map((map) => {
+    const locked =
+      user.level < map.minLevel ? ` *(Requires Lv.${map.minLevel})*` : "";
+    return `${map.emoji} **${map.name}**${locked}\n${map.description}\n└ ${formatMora(map.moraMin)}–${map.moraMax} • ${map.xpMin}–${map.xpMax} XP`;
+  });
 
-    mapsData.forEach((map, index) => {
-      if (currentRow.components.length === 5) {
-        rows.push(currentRow);
-        currentRow = new ActionRowBuilder<ButtonBuilder>();
-      }
+  const row = new ActionRowBuilder<ButtonBuilder>().addComponents(
+    mapsData.map((map) =>
+      new ButtonBuilder()
+        .setCustomId(`explore:${map.id}:${interaction.user.id}`)
+        .setLabel(map.name)
+        .setEmoji(map.emoji)
+        .setStyle(
+          user.level >= map.minLevel
+            ? ButtonStyle.Primary
+            : ButtonStyle.Secondary,
+        )
+        .setDisabled(user.level < map.minLevel),
+    ),
+  );
 
-      currentRow.addComponents(
-        new ButtonBuilder()
-          .setCustomId(`${map.id}:${interaction.user.id}`)
-          .setLabel(map.name)
-          .setStyle(ButtonStyle.Primary),
-      );
-
-      if (index === mapsData.length - 1) {
-        rows.push(currentRow);
-      }
+  const embed = new EmbedBuilder()
+    .setColor(COLORS.primary)
+    .setTitle("🗺️ Choose Your Expedition")
+    .setDescription(lines.join("\n\n"))
+    .setFooter({
+      text: `Your Level: ${user.level} • HP: ${user.health}/${user.maxHealth}`,
     });
 
-    await interaction.reply({
-      embeds: [embed],
-      components: rows,
-    });
-  },
-};
+  await interaction.reply({ embeds: [embed], components: [row] });
+}

@@ -1,92 +1,104 @@
 import {
+  type AutocompleteInteraction,
   type ChatInputCommandInteraction,
   EmbedBuilder,
+  MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
-import { type CreatureRarity, creaturesData } from "../data/creatures.js";
-import User from "../models/user.js";
+import { creaturesData, getCreatureById } from "../data/creatures.js";
+import { getOrCreateUser } from "../services/user.service.js";
+import {
+  COLORS,
+  RARITY_BADGE,
+  errorEmbed,
+  successEmbed,
+} from "../utils/embeds.js";
 
-export default {
-  data: new SlashCommandBuilder()
-    .setName("companions")
-    .setDescription("View all the creatures you've befriended!"),
+export const data = new SlashCommandBuilder()
+  .setName("companions")
+  .setDescription(
+    "View your befriended creatures or set your active companion.",
+  )
+  .addStringOption((opt) =>
+    opt
+      .setName("equip")
+      .setDescription("Set a companion active for its passive bonus")
+      .setAutocomplete(true),
+  );
 
-  async execute(interaction: ChatInputCommandInteraction) {
-    try {
-      await interaction.deferReply();
+export async function autocomplete(
+  interaction: AutocompleteInteraction,
+): Promise<void> {
+  const query = interaction.options.getFocused().toLowerCase();
+  const options = creaturesData
+    .filter((c) => c.name.toLowerCase().includes(query))
+    .slice(0, 25)
+    .map((c) => ({ name: `${c.emoji} ${c.name}`, value: c.id }));
+  await interaction.respond(options);
+}
 
-      const userId = interaction.user.id;
-      const user = await User.findOne({ userId });
+function formatBonus(id: string): string {
+  const c = getCreatureById(id);
+  if (!c) return "";
+  const parts: string[] = [];
+  if (c.companionBonus.attack) parts.push(`+${c.companionBonus.attack} ATK`);
+  if (c.companionBonus.defense) parts.push(`+${c.companionBonus.defense} DEF`);
+  if (c.companionBonus.luck) parts.push(`+${c.companionBonus.luck} LCK`);
+  if (c.companionBonus.moraPercent)
+    parts.push(`+${c.companionBonus.moraPercent}% Mora`);
+  return parts.join(", ");
+}
 
-      if (!user) {
-        await interaction.editReply(
-          "❌ You don't have a profile yet. Use `/help` to begin your adventure!",
-        );
-        return;
-      }
+export async function execute(
+  interaction: ChatInputCommandInteraction,
+): Promise<void> {
+  const user = await getOrCreateUser(interaction.user.id);
+  const equipId = interaction.options.getString("equip");
 
-      if (!user.creatures || user.creatures.length === 0) {
-        await interaction.editReply(
-          "💭 You haven't befriended any creatures yet!",
-        );
-        return;
-      }
-
-      // --- Helper: Color per rarity ---
-      const rarityColors: Record<CreatureRarity, number> = {
-        common: 0x9b9b9b, // gray
-        rare: 0x0099ff, // blue
-        epic: 0x9932cc, // purple
-        legendary: 0xffd700, // gold
-      };
-
-      // --- Group creatures by rarity ---
-      const grouped: Record<CreatureRarity, string[]> = {
-        common: [],
-        rare: [],
-        epic: [],
-        legendary: [],
-      };
-
-      for (const owned of user.creatures) {
-        const data = creaturesData.find((c) => c.id === owned.creatureId);
-        if (!data) continue;
-
-        const line =
-          `${data.emoji} **${data.name}** ×${owned.quantity}\n` +
-          `> 🩸 HP: ${data.maxHealth} | ⚔️ ATK: ${data.attack}\n` +
-          `> 🗒️ ${data.description}`;
-
-        grouped[data.rarity].push(line);
-      }
-
-      // --- Build embeds (one per rarity that has entries) ---
-      const embeds: EmbedBuilder[] = [];
-      const order: CreatureRarity[] = ["legendary", "epic", "rare", "common"];
-
-      for (const rarity of order) {
-        const list = grouped[rarity];
-        if (list.length === 0) continue;
-
-        embeds.push(
-          new EmbedBuilder()
-            .setTitle(
-              `${rarity.charAt(0).toUpperCase() + rarity.slice(1)} Companions`,
-            )
-            .setDescription(list.join("\n\n"))
-            .setColor(rarityColors[rarity]),
-        );
-      }
-
-      await interaction.editReply({
-        content: `🐾 **${interaction.user.username}'s Companions**`,
-        embeds,
+  if (equipId) {
+    const owned = user.creatures.find((c) => c.creatureId === equipId);
+    const creature = getCreatureById(equipId);
+    if (!owned || !creature) {
+      await interaction.reply({
+        embeds: [errorEmbed("You haven't befriended that creature yet!")],
+        flags: MessageFlags.Ephemeral,
       });
-    } catch (error) {
-      console.error("Error in /companions command:", error);
-      await interaction.editReply(
-        "❌ Something went wrong while fetching your companions.",
-      );
+      return;
     }
-  },
-};
+
+    user.activeCompanion = creature.id;
+    await user.save();
+
+    await interaction.reply({
+      embeds: [
+        successEmbed(
+          "🐾 Active Companion Set!",
+          `${creature.emoji} **${creature.name}** is now following you!\nBonus: **${formatBonus(creature.id)}**`,
+        ),
+      ],
+    });
+    return;
+  }
+
+  if (user.creatures.length === 0) {
+    await interaction.reply(
+      "You don't have any companions yet! Try `/encounter` and click **Befriend**.",
+    );
+    return;
+  }
+
+  const lines = user.creatures.map((entry) => {
+    const c = getCreatureById(entry.creatureId);
+    if (!c) return `• \`${entry.creatureId}\` x${entry.quantity}`;
+    const active = user.activeCompanion === c.id ? " ⭐ *(Active)*" : "";
+    return `${RARITY_BADGE[c.rarity]} ${c.emoji} **${c.name}** x${entry.quantity}${active}\n└ Bonus: *${formatBonus(c.id)}*`;
+  });
+
+  const embed = new EmbedBuilder()
+    .setColor(COLORS.purple)
+    .setTitle(`🐾 ${interaction.user.username}'s Companions`)
+    .setDescription(lines.join("\n"))
+    .setFooter({ text: "Use /companions equip:<name> to activate a bonus" });
+
+  await interaction.reply({ embeds: [embed] });
+}

@@ -1,62 +1,41 @@
 import {
-  AttachmentBuilder,
   type ChatInputCommandInteraction,
   EmbedBuilder,
-  MessageFlags,
   SlashCommandBuilder,
 } from "discord.js";
-import { itemsData } from "../data/items.js";
-import User, { type UserDocument } from "../models/user.js";
+import { getItemById } from "../data/items.js";
+import { getOrCreateUser } from "../services/user.service.js";
+import { COLORS, RARITY_BADGE } from "../utils/embeds.js";
 
-export default {
-  data: new SlashCommandBuilder()
-    .setName("inventory")
-    .setDescription("Peek inside your Item Chest 🧰"),
+export const data = new SlashCommandBuilder()
+  .setName("inventory")
+  .setDescription("View the items in your inventory.");
 
-  async execute(interaction: ChatInputCommandInteraction) {
-    if (!interaction.inGuild()) {
-      return interaction.reply({
-        content: "⚠️ This command can only be used inside a server.",
-        flags: MessageFlags.Ephemeral,
-      });
-    }
+export async function execute(
+  interaction: ChatInputCommandInteraction,
+): Promise<void> {
+  const user = await getOrCreateUser(interaction.user.id);
 
-    const userId = interaction.user.id;
+  if (user.items.length === 0) {
+    await interaction.reply("Your inventory is empty! Try `/explore` first.");
+    return;
+  }
 
-    const user =
-      (await User.findOne<UserDocument>({ userId })) ??
-      (await User.create({ userId, wallet: 0, items: [] }));
+  const lines = user.items.map((entry) => {
+    const item = getItemById(entry.itemId);
+    if (!item) return `• \`${entry.itemId}\` x${entry.quantity}`;
+    const equippedTag =
+      user.equipment.weapon === item.id || user.equipment.shield === item.id
+        ? " *(Equipped)*"
+        : "";
+    return `${RARITY_BADGE[item.rarity]} ${item.emoji} **${item.name}** x${entry.quantity}${equippedTag}`;
+  });
 
-    const chestImage = new AttachmentBuilder("./src/images/ItemsChest.png", {
-      name: "ItemsChest.png",
-    });
+  const embed = new EmbedBuilder()
+    .setColor(COLORS.primary)
+    .setTitle(`🎒 ${interaction.user.username}'s Inventory`)
+    .setDescription(lines.join("\n"))
+    .setFooter({ text: `${user.items.length} unique item(s)` });
 
-    const inventoryLines = user.items.flatMap((invItem) => {
-      const item = itemsData.find((i) => i.id === invItem.itemId);
-      if (!item || invItem.quantity <= 0) return [];
-
-      return `• ${item.emoji} **${item.name}** × **${invItem.quantity}**`;
-    });
-
-    const description =
-      inventoryLines.length > 0
-        ? inventoryLines.join("\n")
-        : "_The chest creaks open…\nNothing but dust and regret._";
-
-    const embed = new EmbedBuilder()
-      .setColor(0x00ffff)
-      .setTitle(`${interaction.user.displayName}'s Item Chest`)
-      .setDescription(description)
-      .setThumbnail("attachment://ItemsChest.png")
-      .setFooter({
-        text: "Pixel Grove • Guarded by Skye",
-        iconURL: interaction.user.displayAvatarURL(),
-      })
-      .setTimestamp();
-
-    await interaction.reply({
-      embeds: [embed],
-      files: [chestImage],
-    });
-  },
-};
+  await interaction.reply({ embeds: [embed] });
+}
