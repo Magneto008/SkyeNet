@@ -16,6 +16,7 @@ import {
   type SlashCommandBuilder,
 } from "discord.js";
 import mongoose from "mongoose";
+import { env } from "./config/env.js";
 import handleButton from "./handlers/buttonHandler.js";
 
 // ------------------------------
@@ -37,13 +38,8 @@ declare module "discord.js" {
 // MongoDB Connection
 // ------------------------------
 const connectToDatabase = async () => {
-  if (!process.env.MONGO_URI) {
-    console.error("[ERROR] MONGO_URI not found in .env file!");
-    process.exit(1);
-  }
-
   try {
-    await mongoose.connect(process.env.MONGO_URI);
+    await mongoose.connect(env.MONGO_URI);
     console.log("✅ Connected to MongoDB successfully.");
   } catch (error) {
     console.error("[ERROR] Failed to connect to MongoDB:", error);
@@ -99,24 +95,12 @@ for (const file of commandFiles) {
 // Register Commands with Discord
 // ------------------------------
 const registerCommands = async () => {
-  if (
-    !process.env.BOT_TOKEN ||
-    !process.env.CLIENT_ID ||
-    !process.env.GUILD_ID
-  ) {
-    console.error("[ERROR] BOT_TOKEN, CLIENT_ID or GUILD_ID missing in .env!");
-    process.exit(1);
-  }
-
-  const rest = new REST({ version: "10" }).setToken(process.env.BOT_TOKEN);
+  const rest = new REST({ version: "10" }).setToken(env.BOT_TOKEN);
 
   try {
     console.log(`🚀 Deploying ${commandsData.length} commands...`);
     await rest.put(
-      Routes.applicationGuildCommands(
-        process.env.CLIENT_ID,
-        process.env.GUILD_ID,
-      ),
+      Routes.applicationGuildCommands(env.CLIENT_ID, env.GUILD_ID),
       { body: commandsData },
     );
     console.log("✅ Successfully deployed all commands.");
@@ -195,9 +179,5 @@ client.on(Events.InteractionCreate, async (interaction: Interaction) => {
 // ------------------------------
 (async () => {
   await connectToDatabase();
-  if (!process.env.BOT_TOKEN) {
-    console.error("[ERROR] BOT_TOKEN not found in .env file!");
-    process.exit(1);
-  }
-  await client.login(process.env.BOT_TOKEN);
+  await client.login(env.BOT_TOKEN);
 })();
