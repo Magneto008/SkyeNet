@@ -5,6 +5,7 @@ import {
   SeparatorSpacingSize,
   TextDisplayBuilder,
 } from "discord.js";
+import { emojiOr } from "../data/emojis.js";
 
 export const COLORS = {
   primary: 0x38bdf8,
@@ -42,7 +43,7 @@ export function progressBar(current: number, max: number, length = 10): string {
 }
 
 export function formatMora(amount: number): string {
-  return `🪙 ${amount.toLocaleString("en-US")} Mora`;
+  return `${emojiOr("mora", "🪙")} ${amount.toLocaleString("en-US")} Mora`;
 }
 
 export function formatDuration(ms: number): string {

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
 import { creaturesData } from "../data/creatures.js";
+import { customEmojis } from "../data/emojis.js";
 import { getItemById, itemsData } from "../data/items.js";
 import { getMapById, mapsData } from "../data/maps.js";
 import { craftingRecipes } from "../data/recipes.js";
@@ -45,16 +46,13 @@ describe("data integrity", () => {
     }
   });
 
-  it("contains zero hardcoded custom Discord emojis", () => {
+  it("only uses valid uploaded custom Discord emojis or Unicode emojis", () => {
     const customEmojiPattern = /<a?:\w+:\d+>/;
-    for (const item of itemsData) {
-      expect(customEmojiPattern.test(item.emoji)).toBe(false);
-    }
-    for (const creature of creaturesData) {
-      expect(customEmojiPattern.test(creature.emoji)).toBe(false);
-    }
-    for (const map of mapsData) {
-      expect(customEmojiPattern.test(map.emoji)).toBe(false);
+    const validCustom = new Set(Object.values(customEmojis));
+    for (const entry of [...itemsData, ...creaturesData, ...mapsData]) {
+      if (customEmojiPattern.test(entry.emoji)) {
+        expect(validCustom.has(entry.emoji)).toBe(true);
+      }
     }
   });
 });
