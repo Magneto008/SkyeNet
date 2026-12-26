@@ -29,5 +29,5 @@ Thumbs.db
 *.tsbuildinfo
 
 # ===== Mongo / local DB =====
-data/
+/data/
 
