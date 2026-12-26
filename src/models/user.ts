@@ -21,6 +21,7 @@ export interface IUser {
   wallet: number;
   lastDaily: Date | null;
   dailyStreak: number;
+  tutorialCompleted: boolean;
 
   items: InventoryEntry[];
   creatures: CreatureEntry[];
@@ -76,6 +77,7 @@ const userSchema = new Schema<UserDocument>(
     wallet: { type: Number, default: 100, min: 0 },
     lastDaily: { type: Date, default: null },
     dailyStreak: { type: Number, default: 0 },
+    tutorialCompleted: { type: Boolean, default: false },
 
     items: { type: [inventorySchema], default: [] },
     creatures: { type: [creatureSchema], default: [] },

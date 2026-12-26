@@ -3,6 +3,7 @@ import { errorCard, v2Flags } from "../utils/embeds.js";
 import { handleCraftComponent } from "./craft.handler.js";
 import { handleEncounterComponent } from "./encounter.handler.js";
 import { handleExploreComponent } from "./explore.handler.js";
+import { handleTutorialComponent } from "./tutorial.handler.js";
 import { handleVendorComponent } from "./vendor.handler.js";
 
 type ComponentHandler = (
@@ -14,6 +15,7 @@ const routes: [string, ComponentHandler][] = [
   ["encounter:", handleEncounterComponent],
   ["craft:", handleCraftComponent],
   ["vendor:", handleVendorComponent],
+  ["tutorial:", handleTutorialComponent],
 ];
 
 export async function routeComponent(

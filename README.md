@@ -30,7 +30,7 @@ Explore level-gated maps, battle or befriend creatures, equip gear and companion
 | **Adventure** | `/explore`, `/encounter`, `/craft`, `/rest` |
 | **Profile & Gear** | `/profile`, `/inventory`, `/equip`, `/use`, `/companions` |
 | **Economy** | `/balance`, `/daily`, `/vendor`, `/sell`, `/leaderboard` |
-| **General** | `/help`, `/ping`, `/server` |
+| **General** | `/tutorial`, `/help`, `/ping`, `/server` |
 | **Owner Only** | `/admin` (`addmora`, `additem`, `removeitem`, `heal`) |
 
 ## Setup

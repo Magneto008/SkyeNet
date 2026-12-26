@@ -22,6 +22,7 @@ export async function execute(
       text(
         [
           "**🗺️ Adventure**",
+          "`/tutorial` — Interactive beginner guide & starter gift",
           "`/explore` — Explore a map for Mora, XP, and loot",
           "`/encounter` — Find a creature to fight, befriend, or flee",
           "`/craft` — Forge gear and charms from materials",
